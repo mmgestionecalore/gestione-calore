@@ -70,7 +70,7 @@ var R=[
 ['trova indirizzo','search'],['calcola le posizioni','pin'],['calcola il giro','route'],['tutti i municipi','pin'],['municipio','pin'],
 ['consulente normativo','book'],['esercizio e orari','clock'],['contabilizzazione','gauge'],['appalti e contratti','doc'],['iva','euro'],['tubazioni','pipe'],['gas e sicurezza','shield'],['incentivi','zap'],
 ['corrispondenza','mail'],['linee guida','compass'],['norma tecnica','gauge'],['normativa europea','globe'],['normativa regionale','pin'],['normativa nazionale','scale'],['nota interna','doc'],['ordinanza','scale'],['piano','plan'],
-['indirizzo','pin'],['lotto','flame'],['fornitore','truck'],['building manager','users'],['anni dei generatori','hist'],['potenza','zap'],['vie servite','pipe'],['chiavi per trovare','key'],['tipologia','boiler'],['sintesi','doc'],['note','doc'],
+['tutte','list'],['prassi fiscale','euro'],['prassi','doc'],['webinar','users'],['esecuzione e dec','wrench'],['contabilità e pagamenti','euro'],['revisione prezzi','repeat'],['digitalizzazione','zap'],['formazione','book'],['sicurezza cantieri','shield'],['sostenibilità','drop'],['leggi tutto','book'],['mostra testo integrale','doc'],['mostra altri','plus'],['riduci','x'],['quando','clock'],['chi','user'],['azione','zap'],['dove','pin'],['elemento','tag'],['tipo','tag'],['indirizzo','pin'],['lotto','flame'],['fornitore','truck'],['building manager','users'],['anni dei generatori','hist'],['potenza','zap'],['vie servite','pipe'],['chiavi per trovare','key'],['tipologia','boiler'],['sintesi','doc'],['note','doc'],
 ['email','mail'],['password','lock'],['telefono','phone'],['cellulare','phone'],['referente','user'],['ruolo','user'],['nome','user'],['cognome','user'],['società','build'],['ditta','build'],['descrizione','doc'],['costo','euro'],['periodo','cal']
 ];
 var SEL='h2,h3,h4,button:not(#dlgX):not(#logout),summary,th,label,dt';
@@ -83,7 +83,7 @@ var busy=false;
 function run(){if(busy)return;busy=true;try{
 var els=document.querySelectorAll(SEL);
 for(var i=0;i<els.length;i++){var e=els[i];
-if(e.querySelector(':scope > svg')||e.querySelector('svg.ic')||e.closest('#nav')||e.closest('header')||e.closest('.hero'))continue;
+if(e.querySelector(':scope > svg')||e.querySelector('svg.ic')||e.closest('#nav')||e.closest('header'))continue;
 if(e.tagName==='LABEL'&&e.querySelector('input[type=checkbox],input[type=radio]'))continue;
 var txt='';for(var c=e.firstChild;c;c=c.nextSibling){if(c.nodeType===3)txt+=c.textContent;else if(c.nodeType===1&&!/^(INPUT|SELECT|TEXTAREA|SVG)$/i.test(c.tagName)&&c.children.length===0)txt+=c.textContent;else break}
 var k=pick(txt||e.textContent);if(!k)continue;
