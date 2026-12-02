@@ -193,7 +193,7 @@ function monta(){
     try{
       await carica();
       var h=rispondi(q);
-      if(!h)h='<div class="chx-a chx-no">Su questo non ho una risposta diretta dai dati dell’app. Prova a riformulare (es. «alloggi di Maspero 51», «caldaie oltre 15 anni», «scadenze aperte»), oppure cerca nei documenti.<br><button type="button" data-doc="'+esc(q)+'">Cerca nei documenti (Consulente normativo)</button></div>';
+      if(!h)h='<div class="chx-a chx-no">Su questo non ho una risposta diretta dai dati dell’app. Prova a riformulare (es. «alloggi di Maspero 51», «caldaie oltre 15 anni», «scadenze aperte»), oppure cerca nei documenti.<br><button type="button" data-ai="'+esc(q)+'">Chiedi all’IA (Gemini)</button> <button type="button" data-doc="'+esc(q)+'">Cerca nei documenti (Consulente normativo)</button></div>';
       w.outerHTML=h;
     }catch(e){w.outerHTML='<div class="chx-a chx-no">Errore: '+esc(e&&e.message||e)+'</div>'}
     b.scrollTop=b.scrollHeight;
@@ -203,6 +203,19 @@ function monta(){
     var t=e.target.closest('button,a');if(!t)return;
     if(t.dataset.q){e.preventDefault();chiedi(t.dataset.q);return}
     if(t.classList.contains('chx-lk')){e.preventDefault();var r=D&&D.imp.find(function(x){return String(x.id)===t.dataset.id});if(r&&typeof scheda==='function'){chiudi();scheda(r)}return}
+    if(t.dataset.ai){
+      var qq=t.dataset.ai;t.disabled=true;
+      b.insertAdjacentHTML('beforeend','<div class="chx-a chx-w">L’IA sta rispondendo…</div>');var w2=b.lastElementChild;b.scrollTop=b.scrollHeight;
+      (async function(){try{
+        var r=await sb.functions.invoke('chiedi-ia',{body:{q:qq}});
+        var d=r&&r.data;
+        if(r&&r.error&&!d){var m='';try{var j=await r.error.context.json();m=j&&j.error||''}catch(x){}throw new Error(m||r.error.message||'errore')}
+        if(d&&d.error)throw new Error(d.error);
+        var txt=esc(d&&d.answer||'').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
+        w2.outerHTML='<div class="chx-a">'+txt+'<div class="chx-no" style="margin-top:8px;font-size:11px">Risposta generata da IA (Google Gemini) sui dati dell’app: verifica sempre i numeri importanti.</div></div>';
+      }catch(er){w2.outerHTML='<div class="chx-a chx-no">IA non disponibile: '+esc(er&&er.message||er)+'</div>'}
+      b.scrollTop=b.scrollHeight})();
+      return}
     if(t.dataset.doc){
       var q=t.dataset.doc,nav=[].slice.call(document.querySelectorAll('#nav button,#nav a')).find(function(x){return /normativa/i.test(x.textContent)});
       if(nav){chiudi();nav.click();setTimeout(function(){var c=document.getElementById('nrcons');if(c)c.click();setTimeout(function(){var i=document.querySelector('.cx-q'),g=document.querySelector('.cx-go');if(i&&g){i.value=q;g.click()}},500)},900)}
