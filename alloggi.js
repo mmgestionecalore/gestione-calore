@@ -1,1 +1,1 @@
-(function(){try{var c=MODULI.impianti.campi;if(c.some(function(x){return x.k==='alloggi'}))return;var i=0;for(var j=0;j<c.length;j++){if(c[j].k==='potenza_kw')i=j+1}c.splice(i,0,{k:'alloggi',l:'Alloggi (UI)',t:'num',dec:0})}catch(e){}})();
+(function(){try{var c=MODULI.impianti.campi;if(c.some(function(x){return x.k==='alloggi'}))return;var i=0;for(var j=0;j<c.length;j++){if(c[j].k==='potenza_kw')i=j+1}c.splice(i,0,{k:'alloggi',l:'Alloggi (UI)',t:'num',dec:0,list:1})}catch(e){}})();
