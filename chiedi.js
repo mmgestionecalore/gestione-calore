@@ -162,7 +162,7 @@ var CSS='.chx-fab{position:fixed;right:18px;bottom:18px;z-index:900;background:#
 '.chx-q{background:#3a2412;border-radius:12px 12px 2px 12px;padding:8px 12px;margin:10px 0 6px auto;max-width:88%;width:fit-content;font-size:14px}.chx-a{background:#26160d;border:1px solid #4a2c18;border-radius:12px;padding:10px 12px;margin:6px 0 12px;font-size:14px}'+
 '.chx-t{font-weight:700;margin-bottom:6px;color:#ffc247}.chx-big{display:flex;align-items:baseline;gap:8px;margin:2px 0 4px}.chx-big b{font-size:30px;color:#ff8a1f;line-height:1}.chx-big span{color:#fdebd3cc}'+
 '.chx-l{margin:6px 0 0;padding-left:18px}.chx-l li{margin:3px 0}.chx-s{color:#ffc247;font-size:12.5px}.chx-late{color:#ff7a7a}.chx-n{color:#fdebd3aa;font-size:12.5px;margin-top:4px}.chx-lk{color:#ffb066;text-decoration:underline;cursor:pointer}'+
-'.chx-tb{width:100%;border-collapse:collapse;margin-top:6px;font-size:13.5px}.chx-tb th{text-align:left;color:#fdebd3aa;font-weight:500;padding:3px 8px 3px 0;vertical-align:top;white-space:nowrap}.chx-tb td{padding:3px 0}'+
+'.chx-tb{width:100%;border-collapse:collapse;margin-top:6px;font-size:13.5px}.chx-tb th{text-align:left;color:#fdebd3aa;font-weight:500;padding:3px 8px 3px 0;vertical-align:top;white-space:nowrap}.chx-tb td{padding:3px 0;color:#fdebd3}.chx-tb,.chx-tb tr,.chx-tb th,.chx-tb td{background:transparent!important;border:0!important}'+
 '.chx-no{color:#fdebd3cc}.chx-no button{margin-top:6px;background:#2a190d;color:#ffb066;border:1px solid #6b3d1c;border-radius:8px;padding:6px 10px;cursor:pointer}'+
 '@media print{.chx-fab,.chx-p{display:none!important}}';
 
@@ -185,6 +185,20 @@ function monta(){
   gate();setInterval(gate,1500);
   fab.onclick=apri;p.querySelector('#chx-x').onclick=chiudi;
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&p.classList.contains('on'))chiudi()});
+  var H=[];
+  async function ia(q,w){
+    w.textContent='Chiedo all’IA…';
+    try{
+      var r=await sb.functions.invoke('chiedi-ia',{body:{q:q,h:H.slice(-3)}});
+      var d=r&&r.data;
+      if(r&&r.error&&!d){var m='';try{var j=await r.error.context.json();m=j&&j.error||''}catch(x){}throw new Error(m||r.error.message||'errore')}
+      if(d&&d.error)throw new Error(d.error);
+      var raw=d&&d.answer||'';
+      w.outerHTML='<div class="chx-a">'+esc(raw).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>')+'<div class="chx-no" style="margin-top:8px;font-size:11px">Risposta generata da IA (Google Gemini) sui dati dell’app: verifica sempre i numeri importanti.</div></div>';
+      H.push({q:q,a:raw.slice(0,500)});if(H.length>4)H.shift();
+    }catch(er){w.outerHTML='<div class="chx-a chx-no">IA non disponibile: '+esc(er&&er.message||er)+'. <button type="button" data-ai="'+esc(q)+'">Riprova</button> <button type="button" data-doc="'+esc(q)+'">Cerca nei documenti (Consulente normativo)</button></div>'}
+    b.scrollTop=b.scrollHeight;
+  }
   async function chiedi(q){
     q=(q||'').trim();if(!q)return;
     if(b.querySelector('.chx-ex'))b.innerHTML='';
@@ -192,9 +206,10 @@ function monta(){
     var w=b.lastElementChild;b.scrollTop=b.scrollHeight;
     try{
       await carica();
-      var h=rispondi(q);
-      if(!h)h='<div class="chx-a chx-no">Su questo non ho una risposta diretta dai dati dell’app. Prova a riformulare (es. «alloggi di Maspero 51», «caldaie oltre 15 anni», «scadenze aperte»), oppure cerca nei documenti.<br><button type="button" data-ai="'+esc(q)+'">Chiedi all’IA (Gemini)</button> <button type="button" data-doc="'+esc(q)+'">Cerca nei documenti (Consulente normativo)</button></div>';
-      w.outerHTML=h;
+      var calc=/(considerando|se sono|per ogni|ad alloggio|per alloggio|a alloggio|radiator|moltiplic|calcol|stima|percentuale|media|rapporto|differenza|perche|come mai|confront|quanto costa|in totale per)/.test(fold(q));
+      var h=calc?null:rispondi(q);
+      if(h){w.outerHTML=h;H.push({q:q,a:h.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').slice(0,500)});if(H.length>4)H.shift();b.scrollTop=b.scrollHeight;return}
+      await ia(q,w);return;
     }catch(e){w.outerHTML='<div class="chx-a chx-no">Errore: '+esc(e&&e.message||e)+'</div>'}
     b.scrollTop=b.scrollHeight;
   }
@@ -203,19 +218,7 @@ function monta(){
     var t=e.target.closest('button,a');if(!t)return;
     if(t.dataset.q){e.preventDefault();chiedi(t.dataset.q);return}
     if(t.classList.contains('chx-lk')){e.preventDefault();var r=D&&D.imp.find(function(x){return String(x.id)===t.dataset.id});if(r&&typeof scheda==='function'){chiudi();scheda(r)}return}
-    if(t.dataset.ai){
-      var qq=t.dataset.ai;t.disabled=true;
-      b.insertAdjacentHTML('beforeend','<div class="chx-a chx-w">L’IA sta rispondendo…</div>');var w2=b.lastElementChild;b.scrollTop=b.scrollHeight;
-      (async function(){try{
-        var r=await sb.functions.invoke('chiedi-ia',{body:{q:qq}});
-        var d=r&&r.data;
-        if(r&&r.error&&!d){var m='';try{var j=await r.error.context.json();m=j&&j.error||''}catch(x){}throw new Error(m||r.error.message||'errore')}
-        if(d&&d.error)throw new Error(d.error);
-        var txt=esc(d&&d.answer||'').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
-        w2.outerHTML='<div class="chx-a">'+txt+'<div class="chx-no" style="margin-top:8px;font-size:11px">Risposta generata da IA (Google Gemini) sui dati dell’app: verifica sempre i numeri importanti.</div></div>';
-      }catch(er){w2.outerHTML='<div class="chx-a chx-no">IA non disponibile: '+esc(er&&er.message||er)+'</div>'}
-      b.scrollTop=b.scrollHeight})();
-      return}
+    if(t.dataset.ai){var qq=t.dataset.ai;t.disabled=true;b.insertAdjacentHTML('beforeend','<div class="chx-a chx-w">…</div>');ia(qq,b.lastElementChild);return}
     if(t.dataset.doc){
       var q=t.dataset.doc,nav=[].slice.call(document.querySelectorAll('#nav button,#nav a')).find(function(x){return /normativa/i.test(x.textContent)});
       if(nav){chiudi();nav.click();setTimeout(function(){var c=document.getElementById('nrcons');if(c)c.click();setTimeout(function(){var i=document.querySelector('.cx-q'),g=document.querySelector('.cx-go');if(i&&g){i.value=q;g.click()}},500)},900)}
