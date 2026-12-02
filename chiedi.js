@@ -82,6 +82,14 @@ function rispondi(q){
   var wUI=/\b(alloggi|alloggio|ui|unita immobiliari|unita)\b/.test(f);
   var wCount=/\b(quanti|quante|numero|totale|totali|conta|somma)\b/.test(f);
   var inS=D.imp.filter(function(r){return inScope(S,r)});
+  var mS=f.match(/(\d+(?:[.,]\d+)?)\s+([a-z]+)\s+(?:per|ad|a|in)\s+(?:ogni\s+)?alloggi?o?\b/);
+  if(mS){
+    var kS=parseFloat(mS[1].replace(',','.')),nS=mS[2],rS=inS.filter(function(r){return r.alloggi!=null}).sort(function(x,y){return ui(y)-ui(x)});
+    var bS=big(nf(sum(rS)*kS),esc(nS)+' in totale')+'<div class="chx-n">Simulazione: '+kS+' '+esc(nS)+' per alloggio × '+nf(sum(rS))+' alloggi (UI) · '+rS.length+' impianti'+(S.nome?' · '+esc(S.nome):' · tutti i lotti, TLR e autonomi')+'</div>';
+    if(!S.lot)bS+='<table class="chx-tb">'+['LOTTO 1','LOTTO 2','LOTTO TLR','AUTONOMI'].map(function(l){var x=rS.filter(function(r){return r.lotto===l});return'<tr><th>'+LOTTI[l]+'</th><td>'+nf(sum(x)*kS)+' '+esc(nS)+' · '+x.length+' impianti</td></tr>'}).join('')+'</table>';
+    bS+='<div class="chx-n" style="margin-top:8px">Dettaglio per stabile (dal più grande):</div>'+lista(rS,function(r){return link(r)+' <span class="chx-s">'+nf(ui(r)*kS)+' '+esc(nS)+' ('+nf(ui(r))+' UI)</span>'},10);
+    return card('Simulazione '+esc(nS),bS);
+  }
 
   /* 1. impianto citato per nome */
   var pn=trova(f,qt);
@@ -207,7 +215,7 @@ function monta(){
     try{
       await carica();
       var calc=/(considerando|se sono|per ogni|ad alloggio|per alloggio|a alloggio|radiator|moltiplic|calcol|stima|percentuale|media|rapporto|differenza|perche|come mai|confront|quanto costa|in totale per)/.test(fold(q));
-      var fu=H.length&&/(non mi sembra|non ci sono|mancano|manca|sbagli|non torna|incomplet|continua|prosegui|gli altri|completa)/.test(fold(q));var h=(calc||fu)?null:rispondi(q);
+      var fu=H.length&&/(non mi sembra|non ci sono|mancano|manca|sbagli|non torna|incomplet|continua|prosegui|gli altri|completa)/.test(fold(q));var sim=/\d\s+[a-z]+\s+(per|ad|a|in)\s+(ogni\s+)?alloggi?o?\b/.test(fold(q));var h=((calc&&!sim)||fu)?null:rispondi(q);
       if(h){w.outerHTML=h;H.push({q:q,a:h.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').slice(0,500)});if(H.length>4)H.shift();b.scrollTop=b.scrollHeight;return}
       await ia(q,w);return;
     }catch(e){w.outerHTML='<div class="chx-a chx-no">Errore: '+esc(e&&e.message||e)+'</div>'}
