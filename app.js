@@ -427,8 +427,8 @@ function mappaImp(rows){
   var cur=L.find(function(x){return x[0]===lottoMappa})||L[0];
   var h='<style>'+MAPPA_CSS+'</style><div class="pmap"><div class="pm-top"><div class="pm-hint">Scegli il lotto, poi tocca un impianto per aprire la scheda.</div>'+PM_SKY+'</div><div class="pm-lots">';
   L.forEach(function(x){
-    var on=x[0]===cur[0],n=rows.filter(function(r){return r.lotto===x[0]}).length;
-    h+='<button type="button" class="pm-lot" data-l="'+x[0]+'" aria-pressed="'+on+'" style="border-color:'+(on?x[4]:'#4a2c18')+';background:'+(on?x[4]:'#26160d')+';color:'+(on?'#1b110b':'#fdebd3')+'">'+icoImp(x[3],on?'#1b110b':x[4],48)+'<span><span class="pm-ln">'+x[1]+'</span><span class="pm-ls">'+x[2]+'</span><span class="pm-lc">'+n+' impianti</span></span></button>';
+    var on=x[0]===cur[0],n=rows.filter(function(r){return r.lotto===x[0]}).length;var ui=rows.filter(function(r){return r.lotto===x[0]}).reduce(function(t,r){return t+(+r.alloggi||0)},0);
+    h+='<button type="button" class="pm-lot" data-l="'+x[0]+'" aria-pressed="'+on+'" style="border-color:'+(on?x[4]:'#4a2c18')+';background:'+(on?x[4]:'#26160d')+';color:'+(on?'#1b110b':'#fdebd3')+'">'+icoImp(x[3],on?'#1b110b':x[4],48)+'<span><span class="pm-ln">'+x[1]+'</span><span class="pm-ls">'+x[2]+'</span><span class="pm-lc">'+n+' impianti</span>'+(ui?'<span class="pm-lc">'+ui.toLocaleString('it-IT')+' alloggi (UI)</span>':'')+'</span></button>';
   });
   var list=rows.filter(function(r){return r.lotto===cur[0]});
   h+='</div><div class="pm-stage"><div class="pm-st" style="color:'+cur[4]+'">'+cur[1]+'<span>'+list.length+'</span></div><div class="pm-grid">';
