@@ -90,7 +90,7 @@ function rispondi(q){
   }
   if(!pn.length&&!S.lot){
     var par0=[];D.imp.forEach(function(r){var al=r._t.filter(function(t){return !/^\d+$/.test(t)&&t.length>=4});if(al.length&&al.some(function(t){return qt.indexOf(t)>=0}))par0.push(r)});
-    if(par0.length&&par0.length<=14)return card('Impianti che corrispondono',(wUI?big(nf(sum(par0)),'alloggi (UI) in totale'):'')+lista(par0,function(r){return link(r)+(r.alloggi!=null?' <span class="chx-s">'+nf(ui(r))+' UI</span>':'')},14));
+    if(par0.length&&par0.length<=60)return card('Impianti che corrispondono',(wUI?big(nf(sum(par0)),'alloggi (UI) in totale'):'')+lista(par0,function(r){return link(r)+(r.alloggi!=null?' <span class="chx-s">'+nf(ui(r))+' UI</span>':'')},14));
   }
   /* 2. caldaie vecchie */
   var m=f.match(/(?:oltre|piu di|maggiori? di|superior\w* a|sopra|almeno)\s*(\d{1,2})\s*anni/);
@@ -145,7 +145,7 @@ function rispondi(q){
   if(/segnalaz/.test(f)){
     return card('Segnalazioni aperte',big(D.seg.length,'aperte')+(D.seg.length?lista(D.seg,function(r){return'<span class="chx-s">'+fd(r.data)+'</span> <b>'+esc(r.impianto||'')+'</b> – '+esc(r.oggetto||'')},12):''));
   }
-  if(/contratt/.test(f)&&D.con.length){
+  if(/contratt/.test(f)&&/\b(quali|quanti|elenco|lista|scadenza|scade|tutti)\b/.test(f)&&D.con.length){
     return card('Contratti',lista(D.con,function(r){return esc(r.nome||r.lotto||'')+(r.fornitore?' · '+esc(r.fornitore):'')+(r.scadenza?' <span class="chx-s">scade il '+fd(r.scadenza)+'</span>':'')},12));
   }
   if(/\bimpianti\b|\bcentrali\b/.test(f)||S.lot){
