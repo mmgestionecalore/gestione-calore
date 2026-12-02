@@ -428,7 +428,7 @@ function mappaImp(rows){
   var h='<style>'+MAPPA_CSS+'</style><div class="pmap"><div class="pm-top"><div class="pm-hint">Scegli il lotto, poi tocca un impianto per aprire la scheda.</div>'+PM_SKY+'</div><div class="pm-lots">';
   L.forEach(function(x){
     var on=x[0]===cur[0],n=rows.filter(function(r){return r.lotto===x[0]}).length;var ui=rows.filter(function(r){return r.lotto===x[0]}).reduce(function(t,r){return t+(+r.alloggi||0)},0);
-    h+='<button type="button" class="pm-lot" data-l="'+x[0]+'" aria-pressed="'+on+'" style="border-color:'+(on?x[4]:'#4a2c18')+';background:'+(on?x[4]:'#26160d')+';color:'+(on?'#1b110b':'#fdebd3')+'">'+icoImp(x[3],on?'#1b110b':x[4],48)+'<span><span class="pm-ln">'+x[1]+'</span><span class="pm-ls">'+x[2]+'</span><span class="pm-lc">'+n+' impianti</span>'+(ui?'<span class="pm-lc">'+ui.toLocaleString('it-IT')+' alloggi (UI)</span>':'')+'</span></button>';
+    h+='<button type="button" class="pm-lot" data-l="'+x[0]+'" aria-pressed="'+on+'" style="border-color:'+(on?x[4]:'#4a2c18')+';background:'+(on?x[4]:'#26160d')+';color:'+(on?'#1b110b':'#fdebd3')+'">'+icoImp(x[3],on?'#1b110b':x[4],48)+'<span><span class="pm-ln">'+x[1]+'</span><span class="pm-ls">'+x[2]+'</span><span class="pm-lc">'+n+' impianti</span>'+(ui?'<span class="pm-lc">'+fmtN(ui,0)+' alloggi (UI)</span>':'')+'</span></button>';
   });
   var list=rows.filter(function(r){return r.lotto===cur[0]});
   h+='</div><div class="pm-stage"><div class="pm-st" style="color:'+cur[4]+'">'+cur[1]+'<span>'+list.length+'</span></div><div class="pm-grid">';
@@ -1042,7 +1042,7 @@ function glHero(o){
   return'<section class="ho'+(fz?' fuori':'')+'">'+gcArt(fz)+badge+'<div><div class="ho-k">'+ico('fiamma')+esc(o.kick)+'</div><div class="ho-t">'+esc(o.title)+'</div><div class="ho-s">'+esc(o.sub||'')+'</div>'+(o.sub2?'<div class="ho-s ho-s2">'+esc(o.sub2)+'</div>':'')+bars+'</div><div class="ho-n">'+(o.g?glGauge(o.g.p,o.g.m):'')+'<b>'+o.num+'</b><span>'+esc(o.lab)+'</span></div><h1 style="position:absolute;left:-9999px">'+esc(o.title)+'</h1></section>'+(o.nopipe?'':SC_PIPE);
 }
 function glHubHero(h,mioC,I,sl,qd,t){
-  var c=mioC.find(function(x){return x.data_inizio&&x.scadenza})||null,bars=[],num=I.length,lab='impianti',gg0=null;
+  var c=mioC.find(function(x){return x.data_inizio&&x.scadenza})||null,bars=[],num=I.length,lab='impianti'+(function(){var u=I.reduce(function(q,x){return q+(+x.alloggi||0)},0);return u?' · '+fmtN(u,0)+' alloggi (UI)':''})(),gg0=null;
   if(c){var tot=Math.max(1,scGiorni(c.data_inizio,c.scadenza)),el=scGiorni(c.data_inizio,t);bars.push({t:'Tempo',pct:el/tot*100,l:fmtD(c.data_inizio),r:fmtD(c.scadenza)});num=Math.max(0,scGiorni(t,c.scadenza));lab='giorni alla scadenza del contratto';gg0={p:100-el/tot*100,m:'rest'}}
   if(h.tipo==='gc'&&!sl.error&&!qd.error&&qd.data&&qd.data.length){var C=calcContab(sl.data||[],qd.data),P=C.per[C.attivo],L=P&&P[h.lotto];if(L){var tv=totV(L);if(tv.tetto)bars.push({t:'Costi · '+C.attivo,pct:tv.fatto/tv.tetto*100,l:eur(tv.fatto),m:fmtN(tv.fatto/tv.tetto*100,1)+'%',r:eur(tv.tetto)})}}
   return glHero({ic:'hub',bl:h.nome,kick:'Hub contratto',title:h.tit,sub:h.sub,num:num,lab:lab,bars:bars,g:gg0});
@@ -1959,7 +1959,7 @@ async function hubVista(){
   const ritardo=scH.filter(r=>r.data&&r.data<t).length;
   const kpis='<div class="kpis">'+(h.tipo==='leg'?
      kp('',String(stab.length),'Stabili',stab.reduce((a,x)=>a+x.c,0)+' campioni nel 2026')+kp(stab.some(x=>x.p)?'wa':'ok',stab.reduce((a,x)=>a+x.p,0),'Campioni positivi',stab.filter(x=>x.p).length+' stabili interessati'):
-     kp('',I.length,'Impianti',''))+
+     kp('',I.length,'Impianti',(function(){var u=I.reduce(function(q,x){return q+(+x.alloggi||0)},0);return u?fmtN(u,0)+' alloggi (UI)':''})()))+
      kp(ritardo?'ko':scH.length?'wa':'ok',scH.length,'Scadenze aperte',ritardo?ritardo+' già scadute':'')+
      kp('',atH.length,'Attività aperte','')+kp(sgH.length?'wa':'ok',sgH.length,'Segnalazioni aperte','')+'</div>';
   const tabs='<div class="chips" id="hubtabs">'+Object.keys(HUB).map(k=>'<button class="chip'+(k===hubSel?' on':'')+'" data-h="'+k+'">'+esc(HUB[k].nome)+'</button>').join('')+'</div>';
