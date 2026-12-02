@@ -1060,7 +1060,7 @@ function glMod(m,rows){
     o.kick='Archivio documenti';o.lab='file archiviati';o.sub=fmtN(kb/1024,0)+' MB · '+Object.keys(fo).length+' cartelle'+(last?' · ultimo aggiornamento '+fmtD(String(last).slice(0,10)):'')}
   else if(k==='registro'){var lim=new Date(Date.now()-7*864e5).toISOString(),r7=A.filter(function(r){return r.quando>=lim}).length,u=A[0];
     o.kick='Tracciato delle modifiche';o.num=r7;o.lab='modifiche negli ultimi 7 giorni';o.sub=t+' modifiche registrate'+(u?' · ultima: '+String(u.utente||'').split('@')[0]+', '+fmtDT(u.quando):'')}
-  else if(k==='impianti'){o.kick='Parco impianti';o.lab='impianti';o.sub=top('lotto',3)}
+  else if(k==='impianti'){o.kick='Parco impianti';var gl=function(l){var r=A.filter(function(x){return x.lotto===l});return{n:r.length,u:r.reduce(function(q,x){return q+(+x.alloggi||0)},0)}},g1=gl('LOTTO 1'),g2=gl('LOTTO 2'),gt=gl('LOTTO TLR'),ga=gl('AUTONOMI'),cn=g1.n+g2.n+gt.n,cu=g1.u+g2.u+gt.u;o.lab='impianti · '+fmtN(cu+ga.u,0)+' alloggi (UI)';o.sub='Centralizzati: '+cn+' impianti · '+fmtN(cu,0)+' UI  (Lotto 1: '+g1.n+' · '+fmtN(g1.u,0)+' UI — Lotto 2: '+g2.n+' · '+fmtN(g2.u,0)+' UI — TLR: '+gt.n+')';o.sub2='Autonomi: '+ga.n+' impianti · '+fmtN(ga.u,0)+' UI'+(n!==t?' — Mostrati '+n+' di '+t:'')}
   else if(k==='censimento'){o.kick='Schede tecniche';o.lab='schede';o.sub=A.filter(function(r){return r.criticita}).length+' con criticità segnalata · '+top('lotto',3)}
   else if(k==='contatti'){o.kick='Rubrica';o.lab='contatti';o.sub=top('ente',4)}
   else if(k==='contratti'){o.kick='Contratti';o.lab='contratti';var fu2=A.filter(function(r){return r.scadenza&&r.scadenza>=T}).sort(function(a,b){return a.scadenza<b.scadenza?-1:1});
