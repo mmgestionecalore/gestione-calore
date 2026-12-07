@@ -59,7 +59,7 @@ const MODULI={
   {k:'titolo',l:'Documento',t:'text',list:1},{k:'cartella',l:'Cartella',t:'text',list:1},{k:'tipo',l:'Tipo',t:'text',list:1},
   {k:'dimensione_kb',l:'Dimensione (KB)',t:'num',dec:0,list:1},{k:'modificato_il',l:'Modificato il',t:'date',list:1,nc:1},{k:'modificato_da',l:'Modificato da',t:'text',list:1},
   {k:'link',l:'Link',t:'text',list:1},{k:'fonte',l:'Fonte',t:'text'},{k:'note',l:'Note',t:'long'}]},
- registro:{nome:'Registro modifiche',tab:'registro',ord:['quando',false],ro:1,campi:[
+ registro:{nome:'Registro modifiche',tab:'registro',sel:'id,quando,utente,azione,tabella,etichetta',ord:['quando',false],ro:1,campi:[
   {k:'quando',l:'Quando',t:'dt',list:1},{k:'utente',l:'Chi',t:'text',list:1},{k:'azione',l:'Azione',t:'text',list:1},{k:'tabella',l:'Dove',t:'text',list:1},{k:'etichetta',l:'Elemento',t:'text',list:1},{k:'modifiche',l:'Dettaglio',t:'text'}]}
 };
 const TABELLE=Object.keys(MODULI).filter(k=>MODULI[k].tab&&!MODULI[k].ro);
@@ -206,7 +206,7 @@ async function entra(session){
   if(!$('#bk')){const b=document.createElement('button');b.id='bk';b.className='ghost';b.innerHTML=ico('backup')+'<span class="tx">Backup</span>';b.setAttribute('aria-label','Backup');b.title='Scarica tutti i dati in un file';b.onclick=backup;$('#logout').before(b)}
   if(!$('#pw')){const b=document.createElement('button');b.id='pw';b.className='ghost';b.innerHTML=ico('key')+'<span class="tx">Password</span>';b.setAttribute('aria-label','Password');b.title='Imposta o cambia la tua password';b.onclick=cambiaPassword;$('#logout').before(b)}
   const br=$('.brand');if(br)br.onclick=e=>{e.preventDefault();apri('oggi')};
-  await caricaIndirizzi();apri(corrente);
+  await Promise.all([caricaIndirizzi(),apri(corrente)]);
 }
 function erroreAccesso(er,come){
   const st=er&&er.status,c=er&&er.code;
@@ -304,11 +304,15 @@ async function caricaIndirizzi(){
 }
 
 async function leggiTutto(m){
-  let all=[],da=0;
-  for(;;){
-    const r=await sb.from(m.tab).select('*').order(m.ord[0],{ascending:m.ord[1],nullsFirst:false}).order('id').range(da,da+999);
-    if(r.error)return{data:null,error:r.error};
-    all=all.concat(r.data);if(r.data.length<1000)break;da+=1000;
+  const sel=m.sel||'*';
+  const pg=(da,c)=>sb.from(m.tab).select(sel,c?{count:'exact'}:{}).order(m.ord[0],{ascending:m.ord[1],nullsFirst:false}).order('id').range(da,da+999);
+  const r0=await pg(0,true);
+  if(r0.error)return{data:null,error:r0.error};
+  let all=r0.data;
+  if(r0.data.length===1000&&(r0.count||0)>1000){
+    const n=Math.ceil(r0.count/1000);
+    const rs=await Promise.all(Array.from({length:n-1},(_,i)=>pg((i+1)*1000)));
+    for(const r of rs){if(r.error)return{data:null,error:r.error};all=all.concat(r.data)}
   }
   return{data:m.tab==='attivita'?ordinaAttivita(all):all,error:null};
 }
@@ -1409,9 +1413,17 @@ function backupVecchio(righe){
 function bannerBackup(righe){
   return backupVecchio(righe)?'<div class="card" role="alert" style="border:2px solid #c0392b;background:#fdecea;color:#7b1d12;margin-bottom:1rem"><b>Attenzione: una copia di sicurezza non è aggiornata.</b> Controlla la scheda «Backup e calendario» più in basso e, se resta rossa, segui la guida «cosa fare se…».</div>':'';
 }
+let _xlsxP=null;
+function caricaXLSX(){
+  if(window.XLSX)return Promise.resolve();
+  if(_xlsxP)return _xlsxP;
+  _xlsxP=new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';sc.integrity='sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT';sc.crossOrigin='anonymous';sc.onload=()=>ok();sc.onerror=()=>{_xlsxP=null;ko(new Error('Libreria Excel non raggiungibile'))};document.head.appendChild(sc)});
+  return _xlsxP;
+}
 async function esportaExcel(){
   const b=$('#xls');b.disabled=true;const t=b.textContent;b.textContent='Preparo il file…';
   try{
+    await caricaXLSX();
     const wb=XLSX.utils.book_new(),usati={};
     for(const k of TABELLE){
       const r=await leggiTutto(MODULI[k]);
@@ -2104,7 +2116,8 @@ function listaSal(){
 /* ---------- registro modifiche ---------- */
 function nomeCampo(tab,k){const m=MODULI[tab],c=m&&m.campi.find(x=>x.k===k);return c?c.l:k}
 function fmtV(v){if(v==null||v==='')return'(vuoto)';if(typeof v==='boolean')return v?'Sì':'No';const t=String(v);return /^\d{4}-\d{2}-\d{2}$/.test(t)?fmtD(t):t}
-function dettaglio(r){
+async function dettaglio(r){
+  if(r&&r.modifiche===undefined){const x=await sb.from('registro').select('modifiche').eq('id',r.id).maybeSingle();r.modifiche=(x&&x.data&&x.data.modifiche)||{}}
   const nt=(MODULI[r.tabella]&&MODULI[r.tabella].nome)||r.tabella,mod=r.modifiche||{},ks=Object.keys(mod);
   let h='<h3>'+esc(AZIONI[r.azione]||r.azione)+' · '+esc(nt)+'</h3><dl class="kv"><dt>Quando</dt><dd>'+esc(fmtDT(r.quando))+'</dd><dt>Chi</dt><dd>'+esc(r.utente||'')+'</dd><dt>Elemento</dt><dd>'+esc(r.etichetta||'—')+'</dd></dl>';
   if(r.azione==='UPDATE')h+='<h4>Cosa è cambiato</h4><ul class="lst" style="white-space:pre-wrap">'+ks.map(x=>'<li><b>'+esc(nomeCampo(r.tabella,x))+'</b>: '+esc(fmtV(mod[x]&&mod[x].da))+' → '+esc(fmtV(mod[x]&&mod[x].a))+'</li>').join('')+'</ul>';
@@ -2116,7 +2129,7 @@ function dettaglio(r){
 /* ---------- esporta / backup ---------- */
 function scarica(nome,testo,tipo){const b=new Blob([testo],{type:tipo}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 function esporta(k,rows){
-  const cs=MODULI[k].campi,cel=v=>{let t=String(v??'');if(/^[=+\-@\t\r]/.test(t)&&!/^[-+]?\d+([.,]\d+)*$/.test(t))t="'"+t;return'"'+t.replace(/"/g,'""')+'"'};
+  const cs=MODULI[k].campi.filter(c=>!(k==='registro'&&c.k==='modifiche')),cel=v=>{let t=String(v??'');if(/^[=+\-@\t\r]/.test(t)&&!/^[-+]?\d+([.,]\d+)*$/.test(t))t="'"+t;return'"'+t.replace(/"/g,'""')+'"'};
   const csv='﻿'+cs.map(c=>cel(c.l)).join(';')+'\n'+rows.map(r=>cs.map(c=>cel(c.t==='bool'?(r[c.k]?'Sì':''):(c.t==='dt'?fmtDT(r[c.k]):(k==='registro'&&c.k==='azione'?(AZIONI[r[c.k]]||r[c.k]):(k==='registro'&&c.k==='tabella'?((MODULI[r[c.k]]&&MODULI[r[c.k]].nome)||r[c.k]):sv(r[c.k])))))).join(';')).join('\n');
   scarica('gestione-calore-'+k+'-'+oggi()+'.csv',csv,'text/csv;charset=utf-8');
 }
@@ -2131,7 +2144,7 @@ function importa(){
   const i=document.createElement('input');i.type='file';i.accept='.xlsx,.xls,.csv,.txt';
   i.onchange=async()=>{const f=i.files[0];if(!f)return;
     try{
-      if(!window.XLSX){alert('Libreria Excel non caricata (serve connessione).');return}
+      try{await caricaXLSX()}catch(e){alert('Libreria Excel non caricata (serve connessione).');return}
       const buf=await f.arrayBuffer();let wb;
       if(/\.(csv|txt)$/i.test(f.name)){let t=new TextDecoder('utf-8').decode(buf);if(t.includes('�'))t=new TextDecoder('windows-1252').decode(buf);wb=XLSX.read(t,{type:'string',raw:true})}
       else wb=XLSX.read(buf,{type:'array',cellDates:true,raw:false});
@@ -2285,6 +2298,18 @@ async function docTecnica(a){
     return h+'</div>'
   }catch(e){console.warn('docTecnica',e);return ''}
 }
+/* legge TUTTE le righe di una tabella documentale per un impianto (il database ne consegna al massimo 1000 per richiesta) */
+async function leggiTutteDoc(tab,a,ord){
+  let all=[],da=0;
+  for(;;){
+    let q=sb.from(tab).select('*').eq('indirizzo',a);
+    ord.forEach(o=>{q=q.order(o)});
+    const r=await q.order('rid').range(da,da+999);
+    if(r.error)throw r.error;
+    all=all.concat(r.data);if(r.data.length<1000)break;da+=1000;
+  }
+  return all;
+}
 function bindDocTecnica(root,a){
   root.querySelectorAll('a.dtdoc').forEach(function(l){l.onclick=function(e){e.preventDefault();var d=l.closest('dialog');if(d&&d.open)d.close();docPre={q:l.dataset.q};apri('documenti')}});
   root.querySelectorAll('[data-vai]').forEach(function(b){b.onclick=function(e){e.preventDefault();var t=root.querySelector('details[data-sec="'+b.dataset.vai+'"]');if(t){t.open=true;t.scrollIntoView({behavior:'smooth',block:'start'})}}});
@@ -2293,12 +2318,12 @@ function bindDocTecnica(root,a){
       if(!d.open||d.dataset.ok)return;d.dataset.ok='1';var b=d.querySelector('.db'),k=d.dataset.dt;
       try{
         if(k==='testi'){
-          var x=await sb.from('doc_testi_disegni').select('*').eq('indirizzo',a).order('classe').order('testo').limit(2000);var rows=x.data||[];
+          var rows=await leggiTutteDoc('doc_testi_disegni',a,['classe','testo']);
           var cl=rows.map(function(y){return y.classe}).filter(function(v,i,s){return v&&s.indexOf(v)===i});
           b.innerHTML='<select aria-label="Tipo di testo"><option value="">Tutti i tipi ('+rows.length+')</option>'+cl.map(function(c){return '<option value="'+esc(c)+'">'+esc(c.replace(/_/g,' '))+' ('+rows.filter(function(y){return y.classe===c}).length+')</option>'}).join('')+'</select><div class="w"><table><thead><tr><th>Tipo</th><th>Testo</th><th>Volte</th><th>Origine</th></tr></thead><tbody></tbody></table></div><p class="src">Testi standard dei modelli omessi; per i DWG i testi identici sono raggruppati.</p>';
           var sel=b.querySelector('select'),tbd=b.querySelector('tbody'),dis=function(){var f=sel.value;tbd.innerHTML=rows.filter(function(y){return !f||y.classe===f}).map(function(y){return '<tr><td>'+esc(String(y.classe||'').replace(/_/g,' '))+'</td><td>'+esc(y.testo)+'</td><td>'+esc(y.occorrenze||'')+'</td><td>'+esc(y.origine||'')+'</td></tr>'}).join('')};sel.onchange=dis;dis()}
         else{
-          var s=await sb.from('doc_simboli_disegni').select('*').eq('indirizzo',a).order('blocco_cad').limit(2000);var sr=s.data||[];
+          var sr=await leggiTutteDoc('doc_simboli_disegni',a,['blocco_cad']);
           b.innerHTML='<div class="w"><table><thead><tr><th>Blocco</th><th>Descrizione</th><th>Inseriti</th><th>Origine</th></tr></thead><tbody>'+sr.map(function(y){return '<tr><td class="sg">'+esc(y.blocco_cad)+'</td><td>'+esc(y.descrizione_simbolo||y.attributi||'')+dtVer(y,'Significato dedotto dal nome del blocco CAD')+'</td><td>'+esc(y.n_inseriti||'')+'</td><td>'+esc((y.origine||'')+(y.ambito?' · '+y.ambito:''))+'</td></tr>'}).join('')+'</tbody></table></div>'}
       }catch(e){b.innerHTML='<p class="muted">Dati non disponibili.</p>'}
     })})
