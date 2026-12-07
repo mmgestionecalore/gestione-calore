@@ -247,7 +247,7 @@ function monta(){
   intro();
   function apri(){p.classList.add('on');fab.style.display='none';inp.focus();carica()}
   function chiudi(){p.classList.remove('on');fab.style.display=''}
-  function gate(){var nav=document.getElementById('nav');var ok=!!(nav&&nav.offsetParent);if(!ok&&p.classList.contains('on'))chiudi();fab.style.visibility=ok?'':'hidden'}
+  function gate(){var nav=document.getElementById('nav');var pw=document.querySelector('input[type=password]');var lg=!!(pw&&pw.offsetParent&&!pw.closest('.modal,dialog,[role=dialog]'));var ok=!!(nav&&(nav.offsetParent||nav.getClientRects().length||!lg));if(!ok&&p.classList.contains('on'))chiudi();fab.style.visibility=ok?'':'hidden'}
   gate();setInterval(gate,1500);
   fab.onclick=apri;p.querySelector('#chx-x').onclick=chiudi;
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&p.classList.contains('on'))chiudi()});
