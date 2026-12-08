@@ -58,7 +58,7 @@ function fiammaFreddo(){
   if(!dentro){w.classList.add('spenta');w.title='Fuori stagione: fiamma spenta'}
   else{const i=x?Math.min(1,x.v/16):.5;w.style.setProperty('--i',i.toFixed(2));
     w.title=x?'Ieri '+x.v.toLocaleString('it-IT',{maximumFractionDigits:1})+' gradi giorno a Milano':'Stagione in corso';
-    if(x){const s=D.createElement('span');s.className='gx-gt';s.textContent=' · ieri '+Math.round(x.v)+' GG';k.appendChild(s)}}
+    if(x){const tn=[...k.childNodes].reverse().find(n=>n.nodeType===3&&n.nodeValue.trim());if(tn)tn.nodeValue=tn.nodeValue.replace(/\s+$/,'')+' · ieri '+Math.round(x.v)+' GG'}}
   if(old)old.replaceWith(w);else k.prepend(w);
 }
 
@@ -84,10 +84,10 @@ new MutationObserver(()=>{scheletro();clearTimeout(tO);tO=setTimeout(()=>{try{fi
 const st=D.createElement('style');
 st.textContent=
 /* fiamma */
-'.gx-gw{display:inline-flex;vertical-align:-.25em;margin-right:6px;--i:.5}.gx-gf{width:calc(1.1em + .9em*var(--i));height:calc(1.4em + 1.1em*var(--i));overflow:visible;filter:drop-shadow(0 0 calc(4px + 10px*var(--i)) rgba(255,138,31,calc(.25 + .5*var(--i))));transform-origin:50% 100%;animation:gxQ calc(1.9s - .9s*var(--i)) ease-in-out infinite}'+
+'.gx-gw{display:inline-flex;align-items:flex-end;flex:none;--i:.5}.ho-k .gx-gw svg.gx-gf{width:calc(1.3em + 1em*var(--i))!important;height:calc(1.6em + 1.3em*var(--i))!important;overflow:visible;filter:drop-shadow(0 0 calc(4px + 10px*var(--i)) rgba(255,138,31,calc(.25 + .5*var(--i))));transform-origin:50% 100%;animation:gxQ calc(1.9s - .9s*var(--i)) ease-in-out infinite}'+
 '.gx-q2{transform-origin:50% 100%;animation:gxQ2 calc(1.3s - .5s*var(--i)) ease-in-out infinite}'+
 '@keyframes gxQ{0%,100%{transform:scale(1,1) rotate(0)}30%{transform:scale(1.04,.96) rotate(-2deg)}60%{transform:scale(.97,1.05) rotate(2deg)}}@keyframes gxQ2{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.12)}}'+
-'.gx-gw.spenta .gx-gf{animation:none;filter:grayscale(1) opacity(.45);width:1.1em;height:1.4em}.gx-gw.spenta .gx-q2{animation:none}.gx-gt{opacity:.8;font-weight:500}'+
+'.ho-k .gx-gw.spenta svg.gx-gf{animation:none;filter:grayscale(1) opacity(.45);width:1.3em!important;height:1.6em!important}.gx-gw.spenta .gx-q2{animation:none}.gx-gt{opacity:.8;font-weight:500}'+
 /* scheletro */
 'p.gc-load.gx-sk{display:block;margin:0}.gx-sr{position:absolute;left:-9999px}.gx-s{display:block;border-radius:14px;background:linear-gradient(100deg,rgba(150,120,95,.14) 30%,rgba(255,190,120,.22) 50%,rgba(150,120,95,.14) 70%);background-size:300% 100%;animation:gxSh 1.3s linear infinite}'+
 '.gx-sh{height:190px;border-radius:22px;margin-bottom:18px}.gx-sr2{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}.gx-sk1{height:86px}.gx-sl{height:16px;margin:12px 0;border-radius:8px}'+
