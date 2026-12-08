@@ -118,7 +118,7 @@ async function pagella(){
   const[imp,cen,ap,at,sc]=await Promise.all([pagine('impianti','indirizzo,lotto,anni_caldaie'),pagine('censimento','impianto,criticita'),pagine('appunti','impianto,stato'),pagine('attivita','titolo,note,stato'),pagine('scadenze','impianto,data,fatto')]);
   const Y=new Date().getFullYear(),t=oggi(),V={};
   imp.forEach(r=>{
-    const a=r.indirizzo;if(!a)return;const na=norm(a);let pen=0;const mot=[];
+    const a=r.indirizzo;if(!a||r.lotto==='AUTONOMI')return;const na=norm(a);let pen=0;const mot=[];
     const anni=String(r.anni_caldaie||'').split(/[;,]/).map(x=>parseInt(x,10)).filter(x=>x>1900&&x<=Y);
     if(anni.length){const m=Math.min(...anni),eta=Y-m,p=Math.min(35,Math.round(eta*1.6));pen+=p;if(p>=8)mot.push('generatore del '+m+' ('+eta+' anni)')}
     else{pen+=5;mot.push('anno dei generatori non indicato')}
