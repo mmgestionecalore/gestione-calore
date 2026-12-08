@@ -1,0 +1,20 @@
+name: Controllo codice
+on:
+  push:
+  pull_request:
+jobs:
+  controllo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Sintassi dei file JavaScript
+        run: |
+          for f in *.js; do node --check "$f" || exit 1; done
+      - name: Manifest valido
+        run: node -e "JSON.parse(require('fs').readFileSync('manifest.json','utf8'))"
+      - name: Script citati in index.html presenti
+        run: |
+          grep -o 'src="[^"?]*\.js' index.html | sed 's/src="//' | grep -v '^http' | while read f; do test -f "$f" || { echo "manca $f"; exit 1; }; done
