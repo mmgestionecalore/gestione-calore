@@ -40,3 +40,17 @@ self.addEventListener('fetch',e=>{
     }
   })());
 });
+/* Notifica del mattino */
+self.addEventListener('push',e=>{
+  let d={};try{d=e.data?e.data.json():{}}catch(err){d={body:e.data?e.data.text():''}}
+  e.waitUntil(self.registration.showNotification(d.title||'Gestione Calore',{body:d.body||'',tag:d.tag||'gc',renotify:true,icon:'icon-192.png?v=2',badge:'icon-192.png?v=2',data:{url:d.url||'./#oggi'}}));
+});
+self.addEventListener('notificationclick',e=>{
+  e.notification.close();
+  const url=new URL((e.notification.data&&e.notification.data.url)||'./',self.registration.scope).href;
+  e.waitUntil((async()=>{
+    const cs=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    for(const c of cs){if(c.url.startsWith(self.registration.scope)){try{await c.focus()}catch(err){}c.postMessage({vai:'oggi'});return}}
+    await self.clients.openWindow(url);
+  })());
+});
