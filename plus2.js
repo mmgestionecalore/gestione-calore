@@ -278,7 +278,7 @@ apri=async function(k){
 /* osserva la pagina: aggiunge i pulsanti dove servono */
 let tOss=null;
 new MutationObserver(()=>{clearTimeout(tOss);tOss=setTimeout(()=>{
-  try{arricchisciAppunti(document);arricchisciModulo();condividiScheda();if(corrente==='oggi')chipMeteo()}catch(e){}
+  try{arricchisciAppunti(document);arricchisciModulo();condividiScheda();if(corrente==='oggi')chipMeteo();if(corrente==='qualita'&&$('#main .qd'))boxDoppi()}catch(e){}
 },60)}).observe(document.body,{childList:true,subtree:true});
 /* entrata morbida delle pagine */
 const main=$('#main');
