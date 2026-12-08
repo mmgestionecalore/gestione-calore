@@ -416,12 +416,17 @@ async function ggDati(){
   let c={};try{c=JSON.parse(localStorage.getItem(GG_KEY)||'{}')}catch(e){}
   c.d=c.d||{};
   if(c.agg&&Date.now()-c.agg<6*3600e3)return c;
-  const giorni=Object.keys(c.d).sort(),ultimo=giorni.length?giorni[giorni.length-1]:null;
+  /* storico salvato nel database (il servizio regionale tiene solo gli ultimi mesi) */
+  const db=await tutto('gradi_giorno','giorno,t_media,misure'),inDb={};
+  (db.data||[]).forEach(x=>{const v=[Number(x.t_media),x.misure];c.d[x.giorno]=v;inDb[x.giorno]=v});
+  const giorni=Object.keys(inDb).sort(),ultimo=giorni.length?giorni[giorni.length-1]:null;
   const da=ultimo?(()=>{const x=new Date(ultimo+'T12:00:00Z');x.setUTCDate(x.getUTCDate()-2);return x.toISOString().slice(0,10)})():'2023-06-01';
   const p=new URLSearchParams({'$select':'date_trunc_ymd(data) as g,avg(valore) as t,count(*) as n','$where':"idsensore='"+GG_SENS+"' AND idoperatore='1' AND valore>-99 AND data>='"+da+"'",'$group':'g','$order':'g','$limit':'5000'});
   const r=await fetch(GG_URL+'?'+p.toString(),{headers:{Accept:'application/json'}});
   if(!r.ok)throw new Error('ARPA risponde '+r.status);
-  (await r.json()).forEach(x=>{c.d[String(x.g).slice(0,10)]=[Math.round(Number(x.t)*100)/100,Number(x.n)]});
+  const nuovi=[];
+  (await r.json()).forEach(x=>{const g=String(x.g).slice(0,10),v=[Math.round(Number(x.t)*100)/100,Number(x.n)];if(!inDb[g]||inDb[g][0]!==v[0]||inDb[g][1]!==v[1])nuovi.push({giorno:g,t_media:v[0],misure:v[1]});c.d[g]=v});
+  if(nuovi.length&&!modoOff)try{await sb.from('gradi_giorno').upsert(nuovi,{onConflict:'giorno'})}catch(e){}
   c.agg=Date.now();try{localStorage.setItem(GG_KEY,JSON.stringify(c))}catch(e){}
   return c;
 }
@@ -470,7 +475,7 @@ async function vistaGradi(){
   const MESI=[['10','Ott'],['11','Nov'],['12','Dic'],['01','Gen'],['02','Feb'],['03','Mar'],['04','Apr']];
   h+='<div class="card" style="margin-top:1rem"><h3 class="ch">Per mese</h3><div class="tw"><table class="gg-t"><thead><tr><th>Stagione</th>'+MESI.map(m=>'<th class="n">'+m[1]+'</th>').join('')+'<th class="n">Totale</th><th class="n">Alla data di oggi</th><th class="n">Giorni senza dato</th></tr></thead><tbody>'+
     anni.slice().reverse().map(a=>{const o=S[a];return'<tr'+(a===sAtt?' class="gg-cur"':'')+'><td>'+sl(a)+(a===sAtt?' <span class="muted">(in corso)</span>':'')+'</td>'+MESI.map(m=>'<td class="n">'+(o.mesi[m[0]]!=null?f0(o.mesi[m[0]]):'')+'</td>').join('')+'<td class="n"><b>'+f0(o.gg)+'</b></td><td class="n">'+f0(allaData(a))+'</td><td class="n">'+(o.poveri||'')+'</td></tr>'}).join('')+'</tbody></table></div>'+
-    '<p class="muted" style="font-size:12px;margin:.6rem 0 0">GG = somma, per ogni giorno della stagione (zona E: 15 ottobre – 15 aprile), di '+GG_BASE+' °C meno la temperatura media del giorno, quando è più bassa. Milano ha '+GG_CONV.toLocaleString('it-IT')+' GG convenzionali (DPR 412/1993). I giorni con meno di 100 misure su 144 non sono conteggiati. Dati disponibili dal 30 maggio 2023.</p>'+
+    '<p class="muted" style="font-size:12px;margin:.6rem 0 0">GG = somma, per ogni giorno della stagione (zona E: 15 ottobre – 15 aprile), di '+GG_BASE+' °C meno la temperatura media del giorno, quando è più bassa. Milano ha '+GG_CONV.toLocaleString('it-IT')+' GG convenzionali (DPR 412/1993). I giorni con meno di 100 misure su 144 non sono conteggiati. Il servizio regionale conserva solo gli ultimi mesi: l’app salva ogni giorno nel database, così lo storico cresce stagione dopo stagione (dati da maggio 2026).</p>'+
     '<p class="muted" style="font-size:12px;margin:.3rem 0 0">Fonte: ARPA Lombardia, stazione Milano Brera, tramite Open Data Regione Lombardia (licenza CC BY 4.0). Aggiornato '+fmtDT(new Date(c.agg||Date.now()).toISOString())+'.</p></div>';
   $('#main').innerHTML=h;
 }
@@ -542,6 +547,7 @@ oggiVista=async function(){
     home.insertBefore(d,home.firstChild);
     d.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>b.dataset.pv==='cal'?calendarioLive():apri(b.dataset.pv));
   }catch(e){}
+  if(!modoOff)setTimeout(()=>{ggDati().catch(()=>{})},6000);
   return r;
 };
 const _disegna=disegna;
