@@ -476,9 +476,15 @@ let impCache=null,impT=0;
 async function impianti(){if(impCache&&Date.now()-impT<5*60e3)return impCache;try{const{data}=await sb.from('impianti').select('id,indirizzo,lotto');if(data){impCache=data;impT=Date.now()}}catch(e){}return impCache||[]}
 const MESI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
 const SEZ=[['oggi','Oggi'],['hub','Hub contratti'],['mappa','Mappa'],['appunti','Appunti'],['attivita','Da fare'],['scadenze','Scadenze'],['impianti','Parco impianti'],['contratti','Contratti'],['contabilita','Contabilità'],['gradi','Gradi giorno'],['qualita','Qualità dei dati'],['segnalazioni','Segnalazioni'],['ordini','Ordini e manutenzione'],['programmazione','Programmazione'],['contatti','Contatti'],['memoria','Memoria operativa'],['riferimenti','Normativa e riferimenti'],['documenti','Documenti'],['registro','Registro modifiche'],['altro','Altro']];
+function lev(a,b){if(a===b)return 0;const m=a.length,n=b.length;if(!m||!n)return m||n;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
 function trovaImp(lista,parole){
+  const U=W.gx7?W.gx7.usati(true):{},ord=(a,b)=>((U[b.indirizzo]||0)-(U[a.indirizzo]||0))||(a.indirizzo.length-b.indirizzo.length);
   for(let k=Math.min(5,parole.length);k>=1;k--){const q=norm(parole.slice(0,k).join(' '));if(q.length<3)continue;
-    const c=lista.filter(x=>norm(x.indirizzo).includes(q));if(c.length)return{c:c.sort((a,b)=>a.indirizzo.length-b.indirizzo.length).slice(0,4),resto:parole.slice(k).join(' ')}}
+    const c=lista.filter(x=>norm(x.indirizzo).includes(q));if(c.length)return{c:c.sort(ord).slice(0,4),resto:parole.slice(k).join(' ')}}
+  /* tolleranza agli errori di battitura */
+  for(let k=Math.min(2,parole.length);k>=1;k--){const q=norm(parole.slice(0,k).join(''));if(q.length<4)continue;const lim=q.length>=8?2:1;
+    const c=lista.filter(x=>{const t=String(x.indirizzo||'').split(/[\s.,'\/()-]+/).map(norm).filter(z=>z.length>=3);t.push(norm(String(x.indirizzo||'').replace(/\d.*$/,'')));return t.some(z=>Math.abs(z.length-q.length)<=lim&&lev(z,q)<=lim)});
+    if(c.length){let resto=parole.slice(k),cc=c;if(resto[0]&&/^\d/.test(resto[0])){const f=c.filter(x=>norm(x.indirizzo).includes(norm(resto[0])));if(f.length){cc=f;resto=resto.slice(1)}}return{c:cc.sort(ord).slice(0,4),resto:resto.join(' ')}}}
   return{c:[],resto:parole.join(' ')};
 }
 function periodo(s){
@@ -512,7 +518,8 @@ function mostraRis(R,vuoto){
 }
 async function calcolaRiga(v){
   const tok=++cmdTok,q=v.trim(),qn=norm(q),parole=q.split(/\s+/).filter(Boolean);
-  if(!q){const pre=v=>()=>{const i=$('#gxCmdI');i.value=v;i.focus();calcolaRiga(v)};mostraRis([
+  if(!q){const pre=v=>()=>{const i=$('#gxCmdI');i.value=v;i.focus();calcolaRiga(v)};const rec=W.gx7?W.gx7.usati().map(a=>({ic:'impianti',t:esc(a),s:'aperta di recente',f:()=>apriImpianto(a)})):[];mostraRis([...rec,
+    {keep:1,ic:'calendario',t:'ricordami alle <i>ora</i> di <i>cosa</i>',s:'ti arriva una notifica · anche «domani alle 9», «tra 2 ore»',f:pre('ricordami alle ')},
     {keep:1,ic:'appunti',t:'appunto <i>via</i> <i>testo</i>',s:'es. «appunto agilulfo perdita al bruciatore»',f:pre('appunto ')},
     {keep:1,ic:'scadenze',t:'scadenze <i>quando</i>',s:'oggi · domani · settimana · mese · gennaio · scadute',f:pre('scadenze ')},
     {keep:1,ic:'attivita',t:'fai <i>cosa</i>',s:'crea un’attività da fare',f:pre('fai ')},
@@ -525,6 +532,12 @@ async function calcolaRiga(v){
     const p=m[2].split(/\s+/).filter(Boolean),x=trovaImp(lista,p);
     if(x.c.length)x.c.forEach(c=>R.push({ic:'appunti',t:'Nuovo appunto · '+esc(c.indirizzo),s:x.resto?'«'+esc(x.resto)+'»':'scrivi il testo dopo l’indirizzo',f:()=>nuovoAppuntoPer(c.indirizzo,x.resto)}));
     else R.push({ic:'appunti',t:'Nuovo appunto',s:m[2]?'«'+esc(m[2])+'» (nessun impianto riconosciuto)':'scrivi l’indirizzo e il testo',f:()=>nuovoAppuntoPer('',m[2])});
+  }else if(W.gx7&&(m=q.match(/^ricordami\s+(.+)$/i))&&W.gx7.quandoDa(m[1])){
+    const z=W.gx7.quandoDa(m[1]);R.push({ic:'calendario',t:'Promemoria '+esc(W.gx7.fmtQuando(z.d)),s:z.resto?'«'+esc(z.resto)+'» · ti arriva una notifica':'scrivi cosa ricordarti',f:()=>{if(z.resto)W.gx7.salvaPromemoria(z.d,z.resto);else toast('Scrivi anche cosa ricordarti')}});
+  }else if(W.gx7&&/^promemori/i.test(q)){
+    const L=await W.gx7.listaPromemoria();if(tok!==cmdTok)return;
+    L.forEach(p=>R.push({ic:'calendario',t:esc(W.gx7.fmtQuando(new Date(p.quando)))+' · '+esc(p.testo),s:'tocca per eliminarlo',f:()=>{if(confirm('Eliminare il promemoria «'+p.testo+'»?'))W.gx7.eliminaPromemoria(p.id)}}));
+    R.push({ic:'calendario',t:'Apri i promemoria',f:()=>W.gx7.vistaPromemoria()});
   }else if((m=q.match(/^ricordami\s+(?:in|a|al|alla|allo|da|presso)\s+(.+?)\s+(?:di|che|per)\s+(.+)$/i))&&trovaImp(lista,m[1].split(/\s+/)).c.length){
     const x=trovaImp(lista,m[1].split(/\s+/)),t=m[2].trim();
     x.c.forEach(c=>R.push({ic:'gps',t:'Ricordamelo in '+esc(c.indirizzo),s:'«'+esc(t)+'» · te lo ricordo quando sei lì',f:()=>promemoriaLuogo(c.indirizzo,t)}));
@@ -550,6 +563,8 @@ async function calcolaRiga(v){
   }else{
     const x=trovaImp(lista,parole);
     SEZ.filter(s=>norm(s[1]).includes(qn)||norm(s[0]).startsWith(qn)).slice(0,4).forEach(s=>R.push({ic:IC[s[0]]?s[0]:'riga',t:esc(s[1]),s:'sezione',f:()=>apri(s[0])}));
+    if(W.gx7&&/calend/.test(qn))R.push({ic:'calendario',t:'Calendario del mese',s:'scadenze, attività e promemoria',f:()=>W.gx7.calendario()});
+    if(W.gx7&&/polso|ritmo|andamento|grafic/.test(qn))R.push({ic:'attivita',t:'Il polso del lavoro',s:'attività create e chiuse, scadenze in tempo',f:()=>W.gx7.polso()});
     if(/moviol/.test(qn))R.push({ic:'mappa',t:'Moviola della stagione',s:'sulla mappa',f:async()=>{await apri('mappa');setTimeout(()=>{const b=$('#gxMovP');if(b)b.click()},500)}});
     if(/settiman/.test(qn)){const b=D.querySelector('.gx-wkb');R.push({ic:'calendario',t:'La tua settimana',f:async()=>{if(corrente!=='oggi')await apri('oggi');setTimeout(()=>{const z=D.querySelector('.gx-wkb');if(z)z.click()},400)}})}
     x.c.forEach(c=>R.push({ic:'impianti',t:esc(c.indirizzo),s:esc(c.lotto||'')+' · apri la scheda',f:()=>apriImpianto(c.indirizzo)}));
@@ -584,7 +599,7 @@ async function opzioniAltro(){
    aggancio
    ====================================================================== */
 const _sch=scheda;
-scheda=async function(r){const x=await _sch.apply(this,arguments);try{await storiaInScheda(r)}catch(e){}return x};
+scheda=async function(r){if(W.gx7&&r&&r.indirizzo)W.gx7.usa(r.indirizzo);const x=await _sch.apply(this,arguments);try{await storiaInScheda(r)}catch(e){}return x};
 const _mv=mappaVista;
 mappaVista=async function(){if(mov)chiudiMoviola();const x=await _mv.apply(this,arguments);try{if(corrente==='mappa'){moviolaUI();notteMappa()}}catch(e){}return x};
 if(typeof mapDisegna==='function'){const _md=mapDisegna;mapDisegna=function(){const r=_md.apply(this,arguments);setTimeout(notteMappa,60);return r}}
