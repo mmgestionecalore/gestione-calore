@@ -188,18 +188,33 @@ function toast(t){const e=document.createElement('div');e.className='toast';e.te
 async function avvia(){
   if(/[#?&](access_token|code)=/.test(location.hash+location.search))segnaAttivita(true);
   let{data:{session}}=await sb.auth.getSession();
+  if(!session&&navigator.onLine===false){const st=sessioneLocale();if(st)session={user:st.user,offline:true}}
   const ult=attSalvata();
   if(!ricordato()&&session&&ult&&Date.now()-ult>=INATT_MIN*60000){uscitaAuto=true;await sb.auth.signOut({scope:'local'});session=null}
   if(session){await entra(session)}else{show(false);if(uscitaAuto){msg(MSG_INATT);uscitaAuto=false}}
   sb.auth.onAuthStateChange((e,s)=>{
     if(e==='SIGNED_IN'&&!utente)segnaAttivita(true);
     if(s&&!utente)entra(s);
-    if(!s){utente=null;HUB_TESTI=null;pulisciSchermo();show(false);if($('#pwd'))$('#pwd').value='';if(uscitaAuto){msg(MSG_INATT);uscitaAuto=false}}
+    if(!s){try{if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage('logout')}catch(e){}utente=null;HUB_TESTI=null;pulisciSchermo();show(false);if($('#pwd'))$('#pwd').value='';if(uscitaAuto){msg(MSG_INATT);uscitaAuto=false}}
   });
 }
+/* modalità senza rete: sessione già salvata sul dispositivo, dati dell'ultimo collegamento */
+var modoOff=false;
+function sessioneLocale(){try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^sb-.*-auth-token$/.test(k)){const v=JSON.parse(localStorage.getItem(k));if(v&&v.user&&v.user.email)return v}}}catch(e){}return null}
+function bannerOffline(){
+  if(document.getElementById('offb'))return;
+  const d=document.createElement('div');d.id='offb';d.setAttribute('role','status');
+  d.style.cssText='position:fixed;left:12px;bottom:12px;z-index:950;max-width:calc(100vw - 100px);background:#4a3a12;color:#ffd985;border:1px solid #ffc247;padding:8px 12px;border-radius:12px;font-size:13px;line-height:1.35';
+  d.textContent='Senza rete: vedi i dati dell’ultimo collegamento. Le modifiche tornano disponibili appena c’è campo.';
+  document.body.appendChild(d);
+}
+window.addEventListener('online',()=>{if(modoOff)location.reload()});
 async function entra(session){
-  const{data:ok,error}=await sb.rpc('is_autorizzato');
-  if(error||ok!==true){await sb.auth.signOut();show(false);msg('Utente non autorizzato.');return}
+  let ok=null,error=null;
+  if(session.offline){modoOff=true}else{const x=await sb.rpc('is_autorizzato');ok=x.data;error=x.error}
+  if(error&&!error.code&&!error.status&&/fetch|network|load failed/i.test(error.message||''))modoOff=true;
+  if(!modoOff&&(error||ok!==true)){await sb.auth.signOut();show(false);msg('Utente non autorizzato.');return}
+  if(modoOff)bannerOffline();
   utente=session.user;$('#who').textContent=utente.email;show(true);
   const nav=$('#nav');nav.innerHTML='';
   for(const k in MODULI){if(MODULI[k].nascosto||MODULI[k].altro)continue;const b=document.createElement('button');b.innerHTML=ico(k)+'<span>'+esc(MODULI[k].nome)+'</span>';b.dataset.k=k;b.onclick=()=>apri(k);nav.appendChild(b);if(k==='contatti'){const m=document.createElement('button');m.innerHTML=ico('mappa')+'<span>Mappa</span>';m.dataset.k='mappa';m.onclick=()=>apri('mappa');nav.appendChild(m)}}
