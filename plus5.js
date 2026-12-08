@@ -316,8 +316,9 @@ function disegnaStoria(lst,E){
   anni.forEach(y=>{h+='<li class="gx-ty" id="gxy'+y+'">'+y+'</li>'+perAnno[y].map(e=>'<li class="gx-ev" style="--c:'+TIPI[e.k][1]+'"><time>'+(e.an?'anno '+y:fmtD(e.d))+'</time><b>'+esc(e.t)+'</b>'+(e.s?' <span class="gx-es">'+esc(e.s)+'</span>':'')+(e.x?'<p>'+esc(String(e.x).slice(0,280))+(String(e.x).length>280?'…':'')+'</p>':'')+(e.f&&e.f.length?'<div class="gx-th">'+e.f.map(p=>'<img data-gp="'+esc(p)+'" alt="Foto">').join('')+'</div>':'')+'</li>').join('')});
   lst.innerHTML=h+'</ol>';
   lst.querySelectorAll('.gx-anni [data-y]').forEach(b=>b.onclick=()=>{const t=lst.querySelector('#gxy'+b.dataset.y);if(t)t.scrollIntoView({behavior:calmo()?'auto':'smooth',block:'start'})});
-  const io='IntersectionObserver' in W?new IntersectionObserver(es=>es.forEach(en=>{if(en.isIntersecting){en.target.classList.add('vis');io.unobserve(en.target);en.target.querySelectorAll('img[data-gp]').forEach(async im=>{if(im.src)return;const u=await fotoSrc(im.dataset.gp);if(u){im.src=u;im.onclick=()=>zoomFoto(u,im.dataset.gp)}})}}),{threshold:.05}):null;
+  let visto=false;const io='IntersectionObserver' in W?new IntersectionObserver(es=>es.forEach(en=>{visto=true;if(en.isIntersecting){en.target.classList.add('vis');io.unobserve(en.target);en.target.querySelectorAll('img[data-gp]').forEach(async im=>{if(im.src)return;const u=await fotoSrc(im.dataset.gp);if(u){im.src=u;im.onclick=()=>zoomFoto(u,im.dataset.gp)}})}}),{threshold:.05}):null;
   lst.querySelectorAll('.gx-ev').forEach(li=>{if(io)io.observe(li);else li.classList.add('vis')});
+  setTimeout(()=>{if(!visto)lst.querySelectorAll('.gx-ev').forEach(li=>li.classList.add('vis'))},900);
 }
 function zoomFoto(u,p){
   const o=D.createElement('div');o.className='aplb gx-zoom';o.innerHTML='<img alt="Foto"><div class="gx-zb"><button type="button" class="ghost" data-c>Chiudi</button>'+(p?'<button type="button" data-a>'+ico('foto')+' Cerchia il difetto</button>':'')+'</div>';
@@ -342,7 +343,7 @@ async function primaDopo(a,foto){
   await carica();
   if(!calmo()){setX(100);st.classList.add('gx-sweep');requestAnimationFrame(()=>requestAnimationFrame(()=>setX(50)));setTimeout(()=>st.classList.remove('gx-sweep'),1300)}else setX(50);
   const muovi=e=>{const r=st.getBoundingClientRect();setX(100*(e.clientX-r.left)/r.width)};
-  st.addEventListener('pointerdown',e=>{st.setPointerCapture(e.pointerId);muovi(e);st.onpointermove=muovi});
+  st.addEventListener('pointerdown',e=>{try{st.setPointerCapture(e.pointerId)}catch(_){}muovi(e);st.onpointermove=muovi});
   st.addEventListener('pointerup',()=>{st.onpointermove=null});
   o.querySelectorAll('.gx-pdg img[data-gp]').forEach(async im=>{const u=await fotoSrc(im.dataset.gp);if(u)im.src=u});
   o.querySelectorAll('.gx-pdg button').forEach(b=>{let tm=0;b.onclick=()=>{const i=+b.dataset.i;if(tm){clearTimeout(tm);tm=0;iB=i;carica();return}tm=setTimeout(()=>{tm=0;iA=i;carica()},260)}});
@@ -372,7 +373,7 @@ function annota(src){
     function ridisegna(){x.clearRect(0,0,Wd,Hd);x.drawImage(img,0,0,Wd,Hd);forme.forEach(forma);if(cur)forma(cur)}
     ridisegna();
     const pt=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*Wd/r.width,y:(e.clientY-r.top)*Hd/r.height}};
-    cv.addEventListener('pointerdown',e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);cur={s:str,c:col,p:[pt(e)]}});
+    cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}cur={s:str,c:col,p:[pt(e)]}});
     cv.addEventListener('pointermove',e=>{if(!cur)return;const q=pt(e);if(cur.s==='penna')cur.p.push(q);else cur.p[1]=q;ridisegna()});
     const su=()=>{if(cur&&cur.p.length>1)forme.push(cur);cur=null;ridisegna()};cv.addEventListener('pointerup',su);cv.addEventListener('pointercancel',su);
     o.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{str=b.dataset.s;o.querySelectorAll('[data-s]').forEach(z=>z.classList.toggle('on',z===b))});
