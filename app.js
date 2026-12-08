@@ -1,4 +1,5 @@
 'use strict';
+if(window.top!==window.self){document.documentElement.style.display='none';throw new Error('Pagina non incorporabile')}
 const SUPABASE_URL='https://orshrzyzcwnbvzukpbyx.supabase.co';
 const SUPABASE_KEY='sb_publishable_BBFApToi7KxBBrIUfNU67Q_6YOh1iJb';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,detectSessionInUrl:true}});
@@ -59,7 +60,7 @@ const MODULI={
   {k:'titolo',l:'Documento',t:'text',list:1},{k:'cartella',l:'Cartella',t:'text',list:1},{k:'tipo',l:'Tipo',t:'text',list:1},
   {k:'dimensione_kb',l:'Dimensione (KB)',t:'num',dec:0,list:1},{k:'modificato_il',l:'Modificato il',t:'date',list:1,nc:1},{k:'modificato_da',l:'Modificato da',t:'text',list:1},
   {k:'link',l:'Link',t:'text',list:1},{k:'fonte',l:'Fonte',t:'text'},{k:'note',l:'Note',t:'long'}]},
- registro:{nome:'Registro modifiche',tab:'registro',sel:'id,quando,utente,azione,tabella,etichetta',ord:['quando',false],ro:1,campi:[
+ registro:{nome:'Registro modifiche',tab:'registro',sel:'id,quando,utente,azione,tabella,record_id,etichetta',ord:['quando',false],ro:1,campi:[
   {k:'quando',l:'Quando',t:'dt',list:1},{k:'utente',l:'Chi',t:'text',list:1},{k:'azione',l:'Azione',t:'text',list:1},{k:'tabella',l:'Dove',t:'text',list:1},{k:'etichetta',l:'Elemento',t:'text',list:1},{k:'modifiche',l:'Dettaglio',t:'text'}]}
 };
 const TABELLE=Object.keys(MODULI).filter(k=>MODULI[k].tab&&!MODULI[k].ro);
@@ -517,7 +518,7 @@ function bindRubrica(){
   }});
 }
 
-var vistaCruscotto=true,filtroCt='Tutti',salCt=null,salCarico=false;
+var vistaCruscotto=true,filtroCt='Tutti',salCt=null,salCarico=false,salRit={};
 var CT_COL={'LOTTO 1':'#ff8a1f','LOTTO 2':'#ffc247','LOTTO TLR':'#ff5a6e','LEGIONELLA':'#5cc3e6'};
 var CT_FILT={'Tutti':'','Lotto 1':'LOTTO 1','Lotto 2':'LOTTO 2','Lotto TLR':'LOTTO TLR','Legionella':'LEGIONELLA'};
 var CT_CSS='.ct{background:#1b110b;color:#fdebd3;border-radius:22px;padding:20px;font-family:Barlow,system-ui,sans-serif;display:flex;flex-direction:column;gap:18px;margin-top:12px}'
@@ -559,7 +560,17 @@ function ctOggi(){var d=new Date();return new Date(d.getFullYear(),d.getMonth(),
 function ctStato(r){var s=r.stato||'';return /^in corso/i.test(s)?'corso':/^terminat|chius/i.test(s)?'chiuso':/firma|aggiudicat/i.test(s)?'firma':'corso'}
 function ctSost(r){if(r.importo_sostenuto!=null&&r.importo_sostenuto!=='')return +r.importo_sostenuto;if(salCt&&(r.lotto==='LOTTO 1'||r.lotto==='LOTTO 2'||r.lotto==='LOTTO TLR'))return salCt[r.lotto==='LOTTO TLR'?'TLR':r.lotto]||0;return null}
 function ctBud(r){return (+r.importo_attuale||+r.importo_base||0)+(+r.budget_aggiuntivo||0)}
-function caricaSalCt(){if(salCarico)return;salCarico=true;sb.from('sal').select('lotto,netto,stato').then(function(x){salCt={};(x.data||[]).forEach(function(y){if(y.stato==='Annullato')return;salCt[y.lotto]=(salCt[y.lotto]||0)+(+y.netto||0)});if(corrente==='contratti')disegna()})}
+function caricaSalCt(){if(salCarico)return;salCarico=true;sb.from('sal').select('lotto,netto,stato,emissione').then(function(x){salCt={};salRit={};var lim=Date.now()-365*864e5,fin={};(x.data||[]).forEach(function(y){if(y.stato==='Annullato')return;salCt[y.lotto]=(salCt[y.lotto]||0)+(+y.netto||0);var e=y.emissione?new Date(y.emissione).getTime():NaN;if(!isNaN(e)&&e>=lim){var o=fin[y.lotto]||(fin[y.lotto]={s:0,p:e});o.s+=(+y.netto||0);if(e<o.p)o.p=e}});Object.keys(fin).forEach(function(l){var m=Math.max(1,Math.min(12,(Date.now()-fin[l].p)/(30.44*864e5)));salRit[l]=fin[l].s/m});if(corrente==='contratti')disegna()})}
+/* previsione: quando finisce l'importo al ritmo dei SAL degli ultimi 12 mesi */
+function ctPrev(r,sost,bud,fine,oggi){
+  var kl=r.lotto==='LOTTO TLR'?'TLR':r.lotto,rate=salRit[kl];
+  if(sost==null||!(bud>0)||!(rate>0)||!fine||fine<oggi)return null;
+  var res=bud-sost;
+  if(res<=0)return{t:'Importo già esaurito: il contratto ha sostenuto tutto il budget disponibile.',bad:1};
+  var mesi=res/rate,fx=new Date(oggi.getTime()+mesi*30.44*864e5),mp=(fine-oggi)/864e5/30.44,rt=ctE(rate)+' al mese';
+  if(fx<fine){var dm=Math.round((fine-fx)/864e5/30.44);return{t:'Previsione: al ritmo degli ultimi 12 mesi ('+rt+') l’importo finisce intorno al '+ctF(fx)+(dm>=1?', circa '+dm+(dm===1?' mese':' mesi')+' prima della scadenza.':', poco prima della scadenza.'),bad:dm>=1}}
+  return{t:'Previsione: al ritmo degli ultimi 12 mesi ('+rt+') l’importo regge fino alla scadenza, con un residuo stimato di '+ctE(Math.max(0,res-rate*mp))+'.',bad:0}
+}
 function ctHero(rows){
   var oggi=ctOggi(),best=null;
   rows.forEach(function(r){if(ctStato(r)!=='corso')return;var f=ctD(r.scadenza);if(!f||f<oggi)return;if(!best||f<best.f)best={r:r,f:f}});
@@ -587,8 +598,9 @@ function ctCard(r){
   var dial='<svg viewBox="0 0 160 96" style="width:140px;height:auto" role="img" aria-label="Tempo trascorso '+tpc+'"><path d="'+ctArc(80,80,60,0,180)+'" fill="none" stroke="#33200f" stroke-width="14"/>'+(tp==null?'':'<path d="'+ctArc(80,80,60,0,Math.max(tp,.01)*180)+'" fill="none" stroke="'+col+'" stroke-width="14"/>')+'<text x="80" y="76" text-anchor="middle" fill="#fdebd3" font-size="30" font-weight="700" font-family="Barlow Condensed,sans-serif">'+tpc+'</text><text x="80" y="92" text-anchor="middle" fill="#e8cfb2" font-size="11">del tempo trascorso</text></svg>';
   var mh=Math.round((cp||0)*176);
   var th='<svg width="72" height="215" viewBox="0 0 60 220" style="flex:none" role="img" aria-label="Termometro dei costi"><rect x="21" y="8" width="18" height="176" rx="9" fill="#33200f" stroke="#6b3a1c" stroke-width="2"/><rect class="ct-mer" x="25" y="'+(184-mh)+'" width="10" height="'+mh+'" fill="'+mer+'"/><circle cx="30" cy="196" r="18" fill="'+mer+'" stroke="#6b3a1c" stroke-width="2"/><line x1="12" y1="52" x2="20" y2="52" stroke="#6b3a1c" stroke-width="2"/><line x1="12" y1="96" x2="20" y2="96" stroke="#6b3a1c" stroke-width="2"/><line x1="12" y1="140" x2="20" y2="140" stroke="#6b3a1c" stroke-width="2"/></svg>';
+  var pv=ctPrev(r,sost,bud,fine,oggi);
   var blbl=(+r.budget_aggiuntivo)?'budget con trienni successivi':'budget attuale';
-  return '<article class="ct-c" data-id="'+esc(r.id)+'" style="border-top-color:'+col+'">'+th+'<div class="ct-b"><div class="ct-r"><span class="ct-l" style="color:'+col+'">'+esc((r.lotto||'').replace('LOTTO','Lotto'))+'</span><span class="ct-s" style="background:#1f3a22;color:#a9e4ad">In corso</span></div><div class="ct-n">'+esc(r.nome)+'</div><div class="ct-m" style="font-size:14px">'+esc(r.fornitore||'')+'</div><div class="ct-w"><div><div class="ct-h">Tempi</div>'+dial+'<div class="ct-m" style="font-size:13px;line-height:1.4">Inizio '+(ini?ctF(ini):'—')+'<br>Fine '+(fine?ctF(fine):'—')+'<br><b style="color:#fdebd3">'+res+'</b></div></div><div><div class="ct-h">Costi</div><div class="ct-num">'+(sost==null?'—':ctE(sost))+'</div><div class="ct-m" style="font-size:13px">sostenuti'+(cp==null?'':' ('+Math.round(cp*100)+'%)')+'</div><div class="ct-num2">'+ctE(bud)+'</div><div class="ct-m" style="font-size:13px">'+blbl+'</div></div></div><div class="ct-ri" style="background:'+rb+';color:'+rf+'">'+esc(rt)+'</div></div></article>'}
+  return '<article class="ct-c" data-id="'+esc(r.id)+'" style="border-top-color:'+col+'">'+th+'<div class="ct-b"><div class="ct-r"><span class="ct-l" style="color:'+col+'">'+esc((r.lotto||'').replace('LOTTO','Lotto'))+'</span><span class="ct-s" style="background:#1f3a22;color:#a9e4ad">In corso</span></div><div class="ct-n">'+esc(r.nome)+'</div><div class="ct-m" style="font-size:14px">'+esc(r.fornitore||'')+'</div><div class="ct-w"><div><div class="ct-h">Tempi</div>'+dial+'<div class="ct-m" style="font-size:13px;line-height:1.4">Inizio '+(ini?ctF(ini):'—')+'<br>Fine '+(fine?ctF(fine):'—')+'<br><b style="color:#fdebd3">'+res+'</b></div></div><div><div class="ct-h">Costi</div><div class="ct-num">'+(sost==null?'—':ctE(sost))+'</div><div class="ct-m" style="font-size:13px">sostenuti'+(cp==null?'':' ('+Math.round(cp*100)+'%)')+'</div><div class="ct-num2">'+ctE(bud)+'</div><div class="ct-m" style="font-size:13px">'+blbl+'</div></div></div><div class="ct-ri" style="background:'+rb+';color:'+rf+'">'+esc(rt)+'</div>'+(pv?'<div class="ct-ri" style="margin-top:6px;background:'+(pv.bad?'#4a1d20':'#1f3a22')+';color:'+(pv.bad?'#ff9aa6':'#a9e4ad')+'">'+esc(pv.t)+'</div>':'')+'</div></article>'}
 function ctSm(r,tipo){var fi=tipo==='firma';return '<div class="ct-sm" data-id="'+esc(r.id)+'" style="opacity:'+(fi?1:.85)+'"><div class="ct-r"><span class="ct-l" style="color:'+(CT_COL[r.lotto]||'#ff8a1f')+'">'+esc((r.lotto||'').replace('LOTTO','Lotto'))+'</span><span class="ct-s" style="background:'+(fi?'#4a3a12':'#3a2a20')+';color:'+(fi?'#ffd985':'#d9b48f')+'">'+(fi?'In firma':'Chiuso')+'</span></div><div class="ct-n">'+esc(r.nome)+'</div><div class="ct-m" style="font-size:14px">'+(fi?'Tempi e costi partiranno alla firma del contratto.':'Contratto chiuso. Importo finale '+ctE(ctBud(r))+'.')+'</div></div>'}
 function cruscottoCont(rows){
   pmFont();caricaSalCt();
@@ -2122,8 +2134,33 @@ async function dettaglio(r){
   let h='<h3>'+esc(AZIONI[r.azione]||r.azione)+' · '+esc(nt)+'</h3><dl class="kv"><dt>Quando</dt><dd>'+esc(fmtDT(r.quando))+'</dd><dt>Chi</dt><dd>'+esc(r.utente||'')+'</dd><dt>Elemento</dt><dd>'+esc(r.etichetta||'—')+'</dd></dl>';
   if(r.azione==='UPDATE')h+='<h4>Cosa è cambiato</h4><ul class="lst" style="white-space:pre-wrap">'+ks.map(x=>'<li><b>'+esc(nomeCampo(r.tabella,x))+'</b>: '+esc(fmtV(mod[x]&&mod[x].da))+' → '+esc(fmtV(mod[x]&&mod[x].a))+'</li>').join('')+'</ul>';
   else{const vis=ks.filter(x=>mod[x]!=null&&mod[x]!=='');h+='<h4>'+(r.azione==='DELETE'?"Contenuto al momento dell'eliminazione":'Contenuto inserito')+'</h4>'+(vis.length?'<dl class="kv">'+vis.map(x=>'<dt>'+esc(nomeCampo(r.tabella,x))+'</dt><dd>'+esc(fmtV(mod[x]))+'</dd>').join('')+'</dl>':'<p class="muted">Nessun dato.</p>')}
-  h+='<div class="acts"><button type="button" class="ghost" id="ann">Chiudi</button></div>';
+  const puoRip=!!(MODULI[r.tabella]&&!MODULI[r.tabella].ro&&((r.azione==='UPDATE'&&r.record_id&&ks.length)||(r.azione==='DELETE'&&ks.length)));
+  h+='<div class="acts"><button type="button" class="ghost" id="ann">Chiudi</button>'+(puoRip?'<button type="button" id="rip">'+(r.azione==='DELETE'?'Reinserisci la riga':'Ripristina i valori precedenti')+'</button>':'')+'</div>';
   $('#dform').innerHTML=h;const d=$('#dlg');if(!d.open)d.showModal();$('#ann').onclick=()=>d.close();
+  if($('#rip'))$('#rip').onclick=()=>ripristina(r);
+}
+/* annulla una modifica o un'eliminazione registrata (l'operazione viene a sua volta registrata) */
+async function ripristina(r){
+  const mod=r.modifiche||{},t=r.tabella,nome=(MODULI[t]&&MODULI[t].nome)||t,et=r.etichetta||'';
+  try{
+    if(r.azione==='UPDATE'){
+      const cur=await sb.from(t).select('*').eq('id',r.record_id).maybeSingle();
+      if(cur.error||!cur.data){alert('La riga non esiste più: non posso ripristinarla da qui.');return}
+      const pay={},ricambiati=[];
+      for(const k in mod){if(k==='id')continue;pay[k]=mod[k]?mod[k].da:null;if(JSON.stringify(cur.data[k]??null)!==JSON.stringify((mod[k]&&mod[k].a)??null))ricambiati.push(nomeCampo(t,k))}
+      let m='Ripristino i valori precedenti in «'+nome+'»'+(et?' ('+et+')':'')+'?';
+      if(ricambiati.length)m+='\n\nAttenzione: dopo questa modifica sono stati cambiati di nuovo: '+ricambiati.join(', ')+'. Verranno sovrascritti.';
+      if(!confirm(m))return;
+      const u=await sb.from(t).update(pay).eq('id',r.record_id);
+      if(u.error){alert('Ripristino non riuscito: '+u.error.message);return}
+    }else if(r.azione==='DELETE'){
+      if(!confirm('Reinserisco la riga eliminata in «'+nome+'»'+(et?' ('+et+')':'')+'?'))return;
+      const u=await sb.from(t).insert(mod);
+      if(u.error){alert('Reinserimento non riuscito: '+u.error.message);return}
+    }else return;
+    $('#dlg').close();toast('Ripristinato');
+    if(corrente==='registro')apri('registro');
+  }catch(e){alert('Ripristino non riuscito. Riprova.')}
 }
 
 /* ---------- esporta / backup ---------- */
