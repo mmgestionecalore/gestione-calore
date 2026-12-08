@@ -166,14 +166,18 @@ async function previsioni(m){
   if(vicino.length&&!modoOff){
     const i0=vicino.reduce((a,b)=>d.temperature_2m_min[b]<d.temperature_2m_min[a]?b:a),dd=new Date(d.time[i0]+'T12:00:00');
     const al=D.createElement('div');al.className='card gx-gelo';
-    al.innerHTML='<div class="gx-gh">'+ico('neve')+'<div><b>Gelo in arrivo: '+(d.time[i0]===t?'oggi':GIORNI_L[dd.getDay()]+' '+dd.getDate())+' fino a '+gTemp(d.temperature_2m_min[i0])+'</b><span>Centrali da tenere d’occhio (più segnalazioni negli ultimi 60 giorni):</span></div></div><div class="chips gx-gl"><span class="muted">Cerco…</span></div>';
+    al.innerHTML='<div class="gx-gh">'+ico('neve')+'<div><b>Gelo in arrivo: '+(d.time[i0]===t?'oggi':GIORNI_L[dd.getDay()]+' '+dd.getDate())+' fino a '+gTemp(d.temperature_2m_min[i0])+'</b><span class="gx-gs">Centrali da tenere d’occhio:</span></div></div><div class="chips gx-gl"><span class="muted">Cerco…</span></div>';
     card.before(al);
     try{
       const da=new Date();da.setDate(da.getDate()-60);
       const rows=await pagine('segnalazioni','impianto',q=>q.gte('data',iso(da)));
       const c={};rows.forEach(r=>impDi(r.impianto).forEach(a=>{c[a]=(c[a]||0)+1}));
-      const top=Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,6),bx=al.querySelector('.gx-gl');
-      bx.innerHTML=top.length?top.map(a=>'<button type="button" class="chip" data-a="'+esc(a)+'">'+esc(a)+' <span>'+c[a]+'</span></button>').join(''):'<span class="muted">Nessuna segnalazione recente.</span>';
+      let top=Object.keys(c).sort((a,b)=>c[b]-c[a]).slice(0,6).map(a=>[a,c[a]]);const bx=al.querySelector('.gx-gl'),gs=al.querySelector('.gx-gs');
+      if(top.length)gs.textContent='Centrali da tenere d’occhio (più segnalazioni negli ultimi 60 giorni):';
+      else{const{data:imp}=await sb.from('impianti').select('indirizzo,anni_caldaie').not('anni_caldaie','is',null);
+        top=(imp||[]).map(r=>[r.indirizzo,Math.min(...String(r.anni_caldaie).split(/[;,]/).map(x=>parseInt(x,10)).filter(x=>x>1900))]).filter(x=>isFinite(x[1])).sort((u,v)=>u[1]-v[1]).slice(0,6);
+        gs.textContent='Centrali da tenere d’occhio (generatori più vecchi):'}
+      bx.innerHTML=top.length?top.map(x=>'<button type="button" class="chip" data-a="'+esc(x[0])+'">'+esc(x[0])+' <span>'+x[1]+'</span></button>').join(''):'<span class="muted">Nessun dato.</span>';
       bx.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>apriImpianto(b.dataset.a));
     }catch(e){al.querySelector('.gx-gl').innerHTML='<span class="muted">Elenco non disponibile.</span>'}
   }
@@ -205,7 +209,13 @@ async function apriMoviola(){
   rows.forEach(r=>{const g=giorno(r.data);if(!g)return;const k=Math.round((new Date(g+'T12:00:00')-new Date(iso(S.i)+'T12:00:00'))/864e5);if(k<0||k>=nG)return;
     impDi(r.impianto).forEach(a=>{const p=pn[norm(a)];if(p&&isFinite(p[0])){giorni[k].push({a,p});tot++}})});
   if(mov&&mov.lay)mov.lay.remove();
-  mov={on:true,play:false,d:-1,S,giorni,nG,tot,lay:L.layerGroup().addTo(mapObj),cer:{},cnt:{},timer:0};
+  mov={on:true,play:false,d:-1,S,giorni,nG,tot,lay:L.layerGroup().addTo(mapObj),cer:{},cnt:{},timer:0,modo:tot?'eventi':'freddo'};
+  if(!tot){
+    toast('Nessuna segnalazione in archivio: ti mostro il freddo della stagione, giorno per giorno');
+    let gg=[];try{gg=await pagine('gradi_giorno','giorno,t_media',q=>q.gte('giorno',iso(S.i)).lte('giorno',iso(S.f)))}catch(e){}
+    mov.t=Array.from({length:nG},()=>null);gg.forEach(r=>{const k=Math.round((new Date(r.giorno+'T12:00:00')-new Date(iso(S.i)+'T12:00:00'))/864e5);if(k>=0&&k<nG&&r.t_media!=null)mov.t[k]=+r.t_media});
+    mov.pti=Object.keys(P).filter(a=>P[a]&&isFinite(P[a][0])).map(a=>L.circleMarker([P[a][0],P[a][1]],{radius:5,color:'#ff5a1f',weight:1,fillColor:'#5cc3e6',fillOpacity:.3,className:'gx-mvc'}).bindTooltip(a).addTo(mov.lay));
+  }
   $('#mapbox').classList.add('gx-movon');
   const R=$('#gxMovR');R.max=nG-1;R.value=0;R.oninput=()=>{pausa();vaiA(+R.value,false)};
   c$('.gx-mvb').hidden=false;$('#gxMovX').hidden=false;b.disabled=false;
@@ -223,8 +233,18 @@ function lampo(p){
   const m=L.marker([p[0],p[1]],{interactive:false,icon:L.divIcon({className:'gx-flash',html:'<i></i>',iconSize:[0,0]})}).addTo(mov.lay);
   setTimeout(()=>{try{mov&&mov.lay.removeLayer(m)}catch(e){}},1300);
 }
+function colFreddo(k){const A=[[92,195,230],[255,194,71],[255,138,31],[255,61,46]],x=Math.max(0,Math.min(.999,k))*3,i=Math.floor(x),f=x-i,c=A[i].map((v,j)=>Math.round(v+(A[i+1][j]-v)*f));return'rgb('+c.join(',')+')'}
 function vaiA(d,anima){
   if(!mov||!$('#gxMovD'))return;
+  if(mov.modo==='freddo'){
+    let t=mov.t[d];if(t==null){for(let k=d;k>=0;k--)if(mov.t[k]!=null){t=mov.t[k];break}}
+    const g=t==null?0:Math.max(0,20-t),k=Math.min(1,g/18),col=colFreddo(k);let cum=0;for(let j=0;j<=d;j++)if(mov.t[j]!=null)cum+=Math.max(0,20-mov.t[j]);
+    mov.pti.forEach((m,i)=>{const w=.85+.3*Math.sin(i*1.7+d*.9);m.setStyle({fillColor:col,color:col,fillOpacity:.2+.6*k*w,radius:4+7*k*w})});
+    mov.d=d;const dt=new Date(mov.S.i);dt.setDate(dt.getDate()+d);
+    $('#gxMovD').textContent=dt.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'long',year:'numeric'});
+    $('#gxMovN').textContent=(t==null?'temperatura non disponibile':'media '+String(t.toFixed(1)).replace('.',',').replace('-','\u2212')+' °C · '+Math.round(g)+' GG')+' · da inizio stagione '+Math.round(cum).toLocaleString('it-IT')+' GG';
+    $('#gxMovR').value=d;return;
+  }
   if(d<mov.d||!anima){mov.lay.clearLayers();mov.cer={};mov.cnt={};for(let k=0;k<=d;k++)mov.giorni[k].forEach(e=>{mov.cnt[e.a]=(mov.cnt[e.a]||0)+1});const pp={};for(let k=0;k<=d;k++)mov.giorni[k].forEach(e=>{pp[e.a]=e.p});Object.keys(mov.cnt).forEach(a=>cerchio(a,pp[a],mov.cnt[a]))}
   else for(let k=mov.d+1;k<=d;k++)mov.giorni[k].forEach(e=>{mov.cnt[e.a]=(mov.cnt[e.a]||0)+1;cerchio(e.a,e.p,mov.cnt[e.a]);lampo(e.p)});
   mov.d=d;const dt=new Date(mov.S.i);dt.setDate(dt.getDate()+d);
@@ -260,12 +280,13 @@ async function storiaInScheda(r){
   const kv=f.querySelector('dl.kv');if(!kv)return;
   const box=D.createElement('div');box.className='gx-st';box.innerHTML='<div class="gx-stbar"><button type="button" class="gx-stb">'+ico('registro')+'<span>La storia della centrale</span><small class="muted">…</small></button></div><div class="gx-stl" hidden></div>';
   kv.after(box);
-  const[o,s,sc,pr,ap]=await Promise.all([
+  const[o,s,sc,pr,ap,rg]=await Promise.all([
     sb.from('ordini').select('data,numero,codice_stato,descrizione,fornitore').eq('impianto',a),
     sb.from('segnalazioni').select('data,oggetto,stato,esito').eq('impianto',a),
     sb.from('scadenze').select('data,titolo,fatto').eq('impianto',a),
     sb.from('programmazione').select('anno,titolo,importo,stato').eq('impianto',a),
-    sb.from('appunti').select('id,creato_il,testo,foto,stato').eq('impianto',a)]);
+    sb.from('appunti').select('id,creato_il,testo,foto,stato').eq('impianto',a),
+    sb.from('registro').select('quando,utente,azione,tabella').eq('etichetta',a).neq('tabella','appunti').order('quando',{ascending:false}).limit(400)]);
   const E=[];
   (o.data||[]).forEach(x=>x.data&&E.push({d:giorno(x.data),k:'ord',t:'Ordine '+(x.numero||''),s:x.codice_stato||'',x:x.descrizione||''}));
   (s.data||[]).forEach(x=>x.data&&E.push({d:giorno(x.data),k:'seg',t:'Segnalazione'+(x.oggetto?': '+x.oggetto:''),s:x.stato||'',x:x.esito||''}));
@@ -273,6 +294,10 @@ async function storiaInScheda(r){
   (pr.data||[]).forEach(x=>x.anno&&E.push({d:x.anno+'-06-30',an:1,k:'pro',t:'Programmato: '+(x.titolo||''),s:x.stato||'',x:x.importo?fmtN(x.importo)+' €':''}));
   const foto=[];
   (ap.data||[]).forEach(x=>{E.push({d:giorno(x.creato_il),k:'app',t:'Appunto di sopralluogo',s:x.stato||'',x:x.testo||'',f:x.foto||[]});(x.foto||[]).forEach(p=>foto.push({p,d:giorno(x.creato_il),t:x.testo||''}))});
+  String(r.anni_caldaie||'').split(/[;,]/).map(x=>parseInt(x,10)).filter(x=>x>1900&&x<=new Date().getFullYear()).forEach(y=>E.push({d:y+'-01-01',an:1,k:'gen',t:'Generatore installato',s:'',x:''}));
+  const AZ={INSERT:'Inserito',UPDATE:'Aggiornato',DELETE:'Eliminato'},rgG={};
+  (rg.data||[]).forEach(x=>{const d=giorno(new Date(x.quando).toLocaleDateString('sv-SE',{timeZone:'Europe/Rome'})),k=d+'|'+x.tabella+'|'+x.azione;const g=rgG[k]||(rgG[k]={d,n:0,tab:x.tabella,az:x.azione,u:new Set()});g.n++;g.u.add(x.utente==='sistema'?'importazione':String(x.utente||'').split('@')[0])});
+  Object.values(rgG).forEach(g=>E.push({d:g.d,k:'reg',t:(AZ[g.az]||g.az)+' · '+((MODULI[g.tab]&&MODULI[g.tab].nome)||g.tab)+(g.n>1?' ('+g.n+' volte)':''),s:[...g.u].join(', '),x:''}));
   E.sort((u,v)=>u.d<v.d?1:u.d>v.d?-1:0);
   const sm=box.querySelector('.gx-stb small');
   if(!E.length){sm.textContent='nessun evento registrato';box.querySelector('.gx-stb').disabled=true}
@@ -281,7 +306,7 @@ async function storiaInScheda(r){
   const lst=box.querySelector('.gx-stl');let fatto=false;
   box.querySelector('.gx-stb').onclick=()=>{lst.hidden=!lst.hidden;box.classList.toggle('aperta',!lst.hidden);if(!lst.hidden&&!fatto){fatto=true;disegnaStoria(lst,E)}};
 }
-const TIPI={ord:['Ordine','#ff8a1f'],seg:['Segnalazione','#ff4d5e'],sca:['Scadenza','#ffc247'],pro:['Programmazione','#5cc3e6'],app:['Appunto','#b48cff']};
+const TIPI={ord:['Ordine','#ff8a1f'],seg:['Segnalazione','#ff4d5e'],sca:['Scadenza','#ffc247'],pro:['Programmazione','#5cc3e6'],app:['Appunto','#b48cff'],gen:['Generatore','#2e9e5b'],reg:['Modifica ai dati','#9a8f85']};
 function disegnaStoria(lst,E){
   const perAnno={};E.forEach(e=>{(perAnno[e.d.slice(0,4)]=perAnno[e.d.slice(0,4)]||[]).push(e)});
   const anni=Object.keys(perAnno).sort().reverse(),mx=Math.max(...anni.map(y=>perAnno[y].length));
