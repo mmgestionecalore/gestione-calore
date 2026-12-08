@@ -503,12 +503,14 @@ async function dopoEntra(rt){
   osservaDialogo();
   if(!$('#apb')){const b=document.createElement('button');b.id='apb';b.className='ghost';b.innerHTML=ico('appunti')+'<span class="tx">Appunto</span>';b.setAttribute('aria-label','Nuovo appunto di sopralluogo');b.onclick=()=>nuovoAppunto('');const lo=$('#bk')||$('#logout');lo.before(b)}
   badgeCoda();
-  if(rt&&rottaValida(rt.k)&&(VISTE[rt.k]||rt.x))await vaiARotta(rt);
+  dopoFatto=true;
+  if(rt&&rottaValida(rt.k)&&(VISTE[rt.k]||rt.x||corrente!==rt.k)){history.replaceState({gc:1},'','#'+rt.k+(rt.x?'/'+encodeURIComponent(rt.x):''));await vaiARotta(rt)}
   else if(!location.hash||!leggiHash())history.replaceState({gc:1},'','#'+corrente);
   if(!modoOff)setTimeout(()=>inviaCoda(),1200);
 }
 const _entra=entra;
 entra=async function(session){
+  dopoFatto=true;
   const rt=leggiHash();
   if(rt&&rottaValida(rt.k)&&!VISTE[rt.k]&&!rt.x)corrente=rt.k;
   daStoria=true;
@@ -516,7 +518,9 @@ entra=async function(session){
   await dopoEntra(rt);
 };
 /* se l'accesso era già partito prima che questo file fosse caricato */
-if(utente)setTimeout(()=>dopoEntra(leggiHash()),800);
+let dopoFatto=false;const rtIniziale=leggiHash();
+const attendi=setInterval(()=>{if(dopoFatto){clearInterval(attendi);return}if(utente&&document.querySelector('#nav button')){clearInterval(attendi);dopoEntra(rtIniziale)}},400);
+setTimeout(()=>clearInterval(attendi),120000);
 const _altroVista=altroVista;
 altroVista=async function(){
   await _altroVista();
