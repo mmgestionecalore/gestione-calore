@@ -280,6 +280,7 @@ async function storiaInScheda(r){
   const kv=f.querySelector('dl.kv');if(!kv)return;
   const box=D.createElement('div');box.className='gx-st';box.innerHTML='<div class="gx-stbar"><button type="button" class="gx-stb">'+ico('registro')+'<span>La storia della centrale</span><small class="muted">…</small></button></div><div class="gx-stl" hidden></div>';
   kv.after(box);
+  {const pl=D.createElement('button');pl.type='button';pl.className='gx-stb gx-plb';pl.innerHTML=ico('gps')+'<span>Ricordamelo quando sono qui</span>';box.querySelector('.gx-stbar').appendChild(pl);pl.onclick=()=>{const t=prompt('Cosa vuoi che ti ricordi quando sarai in '+a+'?');if(t&&t.trim())promemoriaLuogo(a,t.trim())}}
   const[o,s,sc,pr,ap,rg]=await Promise.all([
     sb.from('ordini').select('data,numero,codice_stato,descrizione,fornitore').eq('impianto',a),
     sb.from('segnalazioni').select('data,oggetto,stato,esito').eq('impianto',a),
@@ -444,10 +445,26 @@ function bannerCentrale(a,d){
   let b=$('#gxDove');if(b)b.remove();
   b=D.createElement('div');b.id='gxDove';b.setAttribute('role','status');
   b.innerHTML='<span class="gx-radar"><i></i><i></i>'+ico('gps')+'</span><div class="gx-dt"><small>Sei in centrale</small><b>'+esc(a)+'</b><span class="muted">a circa '+Math.max(10,Math.round(d/10)*10)+' m</span></div><div class="gx-da"><button type="button" data-s>Apri la scheda</button><button type="button" class="ghost" data-n>'+ico('appunti')+' Appunto</button></div><button type="button" class="gx-dx" aria-label="Chiudi">✕</button>';
-  D.body.appendChild(b);requestAnimationFrame(()=>b.classList.add('su'));
+  D.body.appendChild(b);requestAnimationFrame(()=>b.classList.add('su'));cosaQui(a,b);
   const via=()=>{b.classList.remove('su');setTimeout(()=>b.remove(),400)};
   b.querySelector('.gx-dx').onclick=via;b.querySelector('[data-s]').onclick=()=>{via();apriImpianto(a)};b.querySelector('[data-n]').onclick=()=>{via();nuovoAppuntoPer(a,'')};
-  setTimeout(()=>{if(b.isConnected)via()},45000);
+  setTimeout(()=>{if(b.isConnected&&!b.classList.contains('gx-haqui'))via()},45000);
+}
+async function cosaQui(a,b){
+  if(modoOff)return;const q=a.replace(/[,()%*]/g,' ').trim();
+  const[at,ap]=await Promise.all([sb.from('attivita').select('id,titolo,note').neq('stato','Fatto').or('note.ilike.%'+q+'%,titolo.ilike.%'+q+'%').limit(6),sb.from('appunti').select('id,testo').eq('impianto',a).neq('stato','Visto').limit(3)]);
+  const L=[...(at.data||[]).map(x=>({t:x.titolo,id:x.id})),...(ap.data||[]).map(x=>({t:x.testo}))];
+  if(!L.length||!b.isConnected)return;
+  const box=D.createElement('div');box.className='gx-qui';box.innerHTML='<small>Da fare qui</small>'+L.map(x=>'<div class="gx-qr">'+(x.id?'<button type="button" class="gx-qf" data-id="'+esc(x.id)+'" aria-label="Segna come fatto">✓</button>':'<span class="gx-qd">•</span>')+'<span>'+esc(String(x.t||'').slice(0,140))+'</span></div>').join('');
+  b.querySelector('.gx-da').before(box);b.classList.add('gx-haqui');
+  box.querySelectorAll('[data-id]').forEach(btn=>btn.onclick=async()=>{btn.disabled=true;const{error}=await sb.from('attivita').update({stato:'Fatto'}).eq('id',btn.dataset.id);if(error){btn.disabled=false;toast('Non salvato')}else btn.closest('.gx-qr').classList.add('fatto')});
+}
+async function promemoriaLuogo(a,t){
+  if(modoOff){toast('Serve la rete');return}
+  const{error}=await sb.from('attivita').insert({titolo:t,stato:'Da fare',priorita:'Media',note:'Promemoria sul posto: '+a});
+  if(error){toast('Non salvato: '+error.message);return}
+  const era=LS.get('gc_dove',false);LS.set('gc_dove',true);
+  toast('Fatto: te lo ricordo quando sarai in '+a+(era?'':' (ho attivato «Riconosci la centrale in cui sei»)'));
 }
 D.addEventListener('visibilitychange',()=>{if(!D.hidden)setTimeout(()=>doveSono(false),1500)});
 
@@ -499,6 +516,7 @@ async function calcolaRiga(v){
     {keep:1,ic:'appunti',t:'appunto <i>via</i> <i>testo</i>',s:'es. «appunto agilulfo perdita al bruciatore»',f:pre('appunto ')},
     {keep:1,ic:'scadenze',t:'scadenze <i>quando</i>',s:'oggi · domani · settimana · mese · gennaio · scadute',f:pre('scadenze ')},
     {keep:1,ic:'attivita',t:'fai <i>cosa</i>',s:'crea un’attività da fare',f:pre('fai ')},
+    {keep:1,ic:'gps',t:'ricordami in <i>via</i> di <i>cosa</i>',s:'te lo ricordo quando sei in centrale',f:pre('ricordami in ')},
     {keep:1,ic:'contatti',t:'chiama <i>nome</i>',s:'telefono ed email dai Contatti',f:pre('chiama ')},
     {keep:1,ic:'impianti',t:'<i>via</i>',s:'apre la scheda dell’impianto',f:pre('')}]);return}
   const lista=await impianti();if(tok!==cmdTok)return;
@@ -507,6 +525,9 @@ async function calcolaRiga(v){
     const p=m[2].split(/\s+/).filter(Boolean),x=trovaImp(lista,p);
     if(x.c.length)x.c.forEach(c=>R.push({ic:'appunti',t:'Nuovo appunto · '+esc(c.indirizzo),s:x.resto?'«'+esc(x.resto)+'»':'scrivi il testo dopo l’indirizzo',f:()=>nuovoAppuntoPer(c.indirizzo,x.resto)}));
     else R.push({ic:'appunti',t:'Nuovo appunto',s:m[2]?'«'+esc(m[2])+'» (nessun impianto riconosciuto)':'scrivi l’indirizzo e il testo',f:()=>nuovoAppuntoPer('',m[2])});
+  }else if((m=q.match(/^ricordami\s+(?:in|a|al|alla|allo|da|presso)\s+(.+?)\s+(?:di|che|per)\s+(.+)$/i))&&trovaImp(lista,m[1].split(/\s+/)).c.length){
+    const x=trovaImp(lista,m[1].split(/\s+/)),t=m[2].trim();
+    x.c.forEach(c=>R.push({ic:'gps',t:'Ricordamelo in '+esc(c.indirizzo),s:'«'+esc(t)+'» · te lo ricordo quando sei lì',f:()=>promemoriaLuogo(c.indirizzo,t)}));
   }else if((m=q.match(/^(fai|da fare|ricorda(?:mi)?|todo)\b\s*(.*)$/i))){
     const t=m[2].trim();R.push({ic:'attivita',t:'Nuova attività da fare',s:t?'«'+esc(t)+'»':'scrivi cosa fare',f:()=>{corrente='attivita';modulo({titolo:t,stato:'Da fare',priorita:'Media'},'attivita',()=>apri('attivita'))}});
   }else if((m=q.match(/^scadenz[ae]\b\s*(.*)$/i))){
@@ -630,6 +651,7 @@ st.textContent=
 '#gxDove{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));z-index:2500;width:min(560px,calc(100% - 20px));transform:translate(-50%,140%);transition:transform .45s cubic-bezier(.2,.9,.25,1.15);display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:14px 16px;border-radius:20px;background:linear-gradient(120deg,#5a2a10,#26160d);color:#fdebd3;border:1px solid #ff8a1f;box-shadow:0 18px 40px rgba(0,0,0,.45),0 0 24px rgba(255,138,31,.25)}#gxDove.su{transform:translate(-50%,0)}'+
 '.gx-radar{position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center}.gx-radar .ic{width:24px;height:24px;color:#ffc247;position:relative}.gx-radar i{position:absolute;inset:0;border-radius:50%;border:2px solid #ff8a1f;animation:gx5r 2s ease-out infinite}.gx-radar i+i{animation-delay:1s}@keyframes gx5r{from{transform:scale(.3);opacity:1}to{transform:scale(1.5);opacity:0}}'+
 '.gx-dt{display:flex;flex-direction:column;min-width:0}.gx-dt small{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:#ffb35c}.gx-dt b{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gx-dt .muted{font-size:12px}'+
+'.gx-qui{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-radius:12px;background:rgba(255,138,31,.12)}.gx-qui small{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:#ffb35c}.gx-qr{display:flex;gap:8px;align-items:flex-start;font-size:14px}.gx-qr.fatto span{text-decoration:line-through;opacity:.55}.gx-qf{flex:none;width:26px;height:26px;padding:0!important;border-radius:50%!important;font-size:13px}.gx-qd{width:26px;text-align:center;color:#ffb35c}'+
 '.gx-da{display:flex;gap:6px;grid-column:1/-1}.gx-da button{flex:1}.gx-dx{position:absolute;top:6px;right:8px;background:none!important;border:0!important;box-shadow:none!important;color:#c9a98a!important;padding:4px 8px!important;font-size:16px}'+
 /* una riga per tutto */
 '#gxCmd{position:fixed;inset:0;z-index:2600;background:rgba(10,5,2,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;justify-content:center;align-items:flex-start;padding:max(10vh,env(safe-area-inset-top)) 10px 10px;opacity:0;transition:opacity .18s}#gxCmd.su{opacity:1}#gxCmd[hidden]{display:none}'+
