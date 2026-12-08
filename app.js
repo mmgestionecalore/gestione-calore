@@ -212,7 +212,7 @@ window.addEventListener('online',()=>{if(modoOff)location.reload()});
 async function entra(session){
   let ok=null,error=null;
   if(session.offline){modoOff=true}else{const ck='gc_aut_'+session.user.id;let gia=false;try{gia=localStorage.getItem(ck)==='1'}catch(e){}
-    if(gia){ok=true;sb.rpc('is_autorizzato').then(x=>{if(x.data!==false)return;try{localStorage.removeItem(ck)}catch(e){}sb.auth.signOut();msg('Utente non autorizzato.')})}
+    if(gia){if(document.readyState==='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true}));ok=true;sb.rpc('is_autorizzato').then(x=>{if(x.data!==false)return;try{localStorage.removeItem(ck)}catch(e){}sb.auth.signOut();msg('Utente non autorizzato.')})}
     else{const x=await sb.rpc('is_autorizzato');ok=x.data;error=x.error;if(ok===true)try{localStorage.setItem(ck,'1')}catch(e){}}}
   if(error&&!error.code&&!error.status&&/fetch|network|load failed/i.test(error.message||''))modoOff=true;
   if(!modoOff&&(error||ok!==true)){await sb.auth.signOut();show(false);msg('Utente non autorizzato.');return}
