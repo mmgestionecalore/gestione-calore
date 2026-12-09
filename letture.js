@@ -19,7 +19,7 @@ async function carica(){let out=[],da=0;for(;;){const{data,error}=await sb.from(
   if(error)throw error;out=out.concat(data||[]);if(!data||data.length<1000)break;da+=1000}return out}
 
 function elabora(rows){
-  const an={guasto:[],vuote:[],senzaData:[],calo:[],dupl:[],prova:[],anom:[]},serie={};
+  const an={guasto:[],vuote:[],senzaData:[],calo:[],dupl:[],prova:[],anom:[],salto:[]},serie={};
   rows.forEach(r=>{
     const imp=String(r.impianto||'').trim(),lab=r.lista+' · '+(imp||'(senza impianto)')+' · '+contLab(r.attivita);
     const tit=String(r.titolo||'');
@@ -44,11 +44,14 @@ function elabora(rows){
       for(let i=1;i<pul.length-1;i++){const p=pul[i-1],c=pul[i],n=pul[i+1];
         if((c.v>n.v&&n.v>=p.v)||(c.v<p.v&&n.v>=p.v)){an.anom.push({lab:lb,d:c.d,v:c.v,n:'fuori sequenza tra '+fN(p.v,2)+' e '+fN(n.v,2)+': lettura scartata'});pul.splice(i,1);ch=true;break}}}}
     s.pts=pul;s.cons={};s.cov={};s.fuori=0;s.int=[];
+    const rt=[];for(let i=1;i<pul.length;i++){const g0=Math.round((pul[i].t-pul[i-1].t)/DAY),d0=pul[i].v-pul[i-1].v;if(g0>0&&d0>0)rt.push(d0/g0)}
+    rt.sort((x,y)=>x-y);const M=rt.length>=4?rt[Math.floor(rt.length/2)]:0,thr=M>0?15*M:0;
     for(let i=1;i<pul.length;i++){
       const a=pul[i-1],b=pul[i],g=Math.round((b.t-a.t)/DAY),dv=b.v-a.v,
         sost=/sostitu|nuov|cambio|azzer/i.test(b.n);
       let st='ok';
       if(dv<0||sost){st=dv<0?'calo':'sost';if(dv<0)an.calo.push({lab:s.lista+' · '+s.imp+' · '+s.lab,d:b.d,v:b.v,n:'scende da '+fN(a.v,2)+' a '+fN(b.v,2)+(b.n?' · '+b.n:'')+': intervallo escluso'})}
+      if(st==='ok'&&thr&&g>0&&dv/g>thr){st='salto';an.salto.push({lab:s.lista+' \u00b7 '+s.imp+' \u00b7 '+s.lab,d:b.d,v:b.v,n:'da '+fN(a.v,2)+' a '+fN(b.v,2)+' in '+g+' giorni (oltre 15 volte il ritmo abituale): intervallo escluso'})}
       s.int.push({a:a.d,b:b.d,g,dv,st});b.st=st;
       if(st!=='ok'||g<=0)continue;
       const r=dv/g;
@@ -127,7 +130,7 @@ window.GCV.letture=async function(){
       '<p class="muted" style="margin:.2rem 0 .4rem">Contatori senza nessuna lettura dal 15/09/'+annoCorr+': senza la lettura di partenza i consumi della nuova stagione non si possono calcolare.</p>'+
       (mancanti.length?'<details class="lc-an"><summary>Mostra elenco</summary><ul class="lst">'+mancanti.map(s=>'<li>'+NOMI[s.lista]+' · '+esc(s.imp)+' · '+esc(s.lab)+' — ultima lettura '+fd(s.ult)+'</li>').join('')+'</ul></details>':'<p class="muted">Tutti i contatori hanno una lettura recente.</p>')+'</div>';
     // anomalie
-    const sezA=[['GUASTO','Letture segnate GUASTO (escluse dal calcolo)',an.guasto],['calo','Letture più basse della precedente (contatore sostituito o azzerato)',an.calo],['anom','Letture fuori sequenza (probabile errore di battitura, scartate dal calcolo)',an.anom],['dup','Doppioni con valori diversi nello stesso giorno',an.dupl],['vuote','Righe senza valore di lettura o senza impianto',an.vuote],['sd','Righe senza data',an.senzaData],['prova','Righe di prova (titolo «test»)',an.prova]];
+    const sezA=[['GUASTO','Letture segnate GUASTO (escluse dal calcolo)',an.guasto],['calo','Letture più basse della precedente (contatore sostituito o azzerato)',an.calo],['salto','Salti anomali (probabile virgola dei decimali mancante o errore di battitura, esclusi dal calcolo)',an.salto],['anom','Letture fuori sequenza (probabile errore di battitura, scartate dal calcolo)',an.anom],['dup','Doppioni con valori diversi nello stesso giorno',an.dupl],['vuote','Righe senza valore di lettura o senza impianto',an.vuote],['sd','Righe senza data',an.senzaData],['prova','Righe di prova (titolo «test»)',an.prova]];
     const fa=a=>st.lotto?a.filter(x=>x.lab.indexOf(st.lotto+' ·')===0):a;
     h+='<div class="card" style="margin-top:.8rem"><h3 style="margin-top:0">Dati da controllare</h3>'+sezA.map(([k,t,a])=>{a=fa(a);return '<details class="lc-an"><summary><span class="qd-n '+(a.length?'wa':'ok')+'">'+a.length+'</span> '+t+'</summary>'+(a.length?'<ul class="lst">'+a.map(x=>'<li>'+esc(x.lab)+' · '+fd(x.d)+(x.v!=null?' · '+fN(x.v,2):'')+(x.n?' · '+esc(x.n):'')+'</li>').join('')+'</ul>':'')+'</details>'}).join('')+'</div>';
     h+='<p class="muted" style="margin-top:.8rem">Dati copiati dalle liste SharePoint Letture_L1, Letture_L2 e Letture_TLR; ultima lettura presente: '+fd(ultimaGlobale)+'. Le liste originali non vengono modificate.</p>';
@@ -140,7 +143,7 @@ window.GCV.letture=async function(){
   function dettaglio(s){
     return '<table><thead><tr><th>Data</th><th class="n">Lettura ('+s.u+')</th><th class="n">Giorni</th><th class="n">Consumo</th><th>Esito</th><th>Note</th></tr></thead><tbody>'+
       s.pts.slice().reverse().map((p,i,arr)=>{const iv=s.int.find(x=>x.b===p.d);
-        return '<tr><td>'+fd(p.d)+'</td><td class="n">'+fN(p.v,2)+'</td><td class="n">'+(iv?iv.g:'–')+'</td><td class="n">'+(iv?fN(iv.dv,s.u==='MWh'?2:0):'–')+'</td><td>'+(iv?(iv.st==='ok'?'ok':iv.st==='calo'?'calo: escluso':'sostituzione: escluso'):'prima lettura')+'</td><td>'+esc(p.n)+'</td></tr>'}).join('')+'</tbody></table>'}
+        return '<tr><td>'+fd(p.d)+'</td><td class="n">'+fN(p.v,2)+'</td><td class="n">'+(iv?iv.g:'–')+'</td><td class="n">'+(iv?fN(iv.dv,s.u==='MWh'?2:0):'–')+'</td><td>'+(iv?(iv.st==='ok'?'ok':iv.st==='calo'?'calo: escluso':iv.st==='salto'?'salto anomalo: escluso':'sostituzione: escluso'):'prima lettura')+'</td><td>'+esc(p.n)+'</td></tr>'}).join('')+'</tbody></table>'}
 
   $('#main').innerHTML=glHero({ic:'letture',bl:'Letture',kick:'Contatori e stagioni termiche',title:'Letture e consumi',sub:rows.length.toLocaleString('it-IT')+' letture da SharePoint · stagione in corso '+sLab(annoCorr),num:String(S.length),lab:'contatori'})+'<div id="lcBody"></div>';
   disegna();
