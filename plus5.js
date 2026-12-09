@@ -617,7 +617,7 @@ st.textContent=
 '@keyframes gx5f{0%,100%{transform:scale(1)}50%{transform:scale(1.05,1.09)}}'+
 'html.gx-locked body>*:not(#gxLock){visibility:hidden}html.gx-velo #app,html.gx-velo #dlg{filter:blur(22px)}'+
 /* cielo */
-'section.ho.gx-skyon{isolation:isolate}.gx-sky{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}.gx-cn{opacity:.85}'+
+'section.ho.gx-skyon{isolation:isolate}main.dk .ho>.gx-sky,.gx-sky{position:absolute!important;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;grid-area:auto}.gx-cn{opacity:.85}'+
 /* previsioni e gelo */
 '.gx-prev .gx-pd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end}.gx-pc{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;padding:6px 2px;border-radius:12px}'+
 '.gx-pc.gelo{background:rgba(92,195,230,.14);box-shadow:inset 0 0 0 1px rgba(92,195,230,.45)}.gx-pg{font-size:12px;text-transform:uppercase;letter-spacing:.08em;opacity:.8}'+
