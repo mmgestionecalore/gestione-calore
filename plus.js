@@ -14,6 +14,11 @@ const W=window;
 /* ---------- icone e sezioni nuove ---------- */
 IC.appunti='<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>';
 IC.qualita='<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>';
+IC.tc_mobile='<rect x="6.5" y="2" width="11" height="20" rx="2.5"/><path d="M9 12h1.5l1.2-3 1.6 6 1.2-3H15M11 19h2"/>';
+IC.tc_cloud='<path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5 4 4 0 0 1 17.5 18z"/><path d="M12 15v-4M10 13l2-2 2 2"/>';
+IC.tc_monitor='<rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4M6 11h2.5l1.5-3 2 5 1.5-2H18"/>';
+IC.tc_bolt='<path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/>';
+IC.tc_gauge='<path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="M12 14l4-5M12 14h.01M7 17h10"/>';
 IC.telecontrollo='<circle cx="12" cy="11" r="2"/><path d="M12 13v8M8 21h8M7.8 6.8a6 6 0 0 0 0 8.4M16.2 6.8a6 6 0 0 1 0 8.4M4.9 3.9a10 10 0 0 0 0 14.2M19.1 3.9a10 10 0 0 1 0 14.2"/>';
 IC.gradi='<path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>';
 IC.foto='<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>';
@@ -474,25 +479,34 @@ async function vistaTelecontrollo(modifica){
     '.tc-row{border:1px solid rgba(255,170,70,.25);border-radius:14px;padding:.9rem 1rem;margin-top:.8rem;display:grid;gap:.5rem}'+
     '.tc-row input{width:100%;box-sizing:border-box}.tc-row label{font-size:.78rem;opacity:.7;display:block;margin-bottom:.15rem}'+
     '.tc-bt{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.2rem}'+
+    '.tc-w{display:flex;flex-direction:column;gap:.45rem}.tc-cr{display:flex;flex-wrap:wrap;gap:.45rem}'+
+    '.tc-cp{display:inline-flex;align-items:center;gap:.5rem;padding:.4rem .7rem;border-radius:10px;border:1px solid rgba(255,170,70,.3);background:rgba(255,255,255,.04);color:inherit;font:inherit;cursor:pointer}'+
+    '.tc-cp small{opacity:.65;font-size:.72rem}.tc-cp b{font-size:.9rem;font-weight:600}.tc-cp i{font-style:normal;font-size:.72rem;opacity:.6}.tc-cp:hover{border-color:rgba(255,170,70,.75)}'+
+    '.tc-row select{width:100%;box-sizing:border-box}'+
     '@media (prefers-reduced-motion:reduce){.tc-rad i,.tc-t{animation:none}.tc-t:hover{transform:none}}';
     document.head.appendChild(s)}
   const hero=n=>glHero({ic:'telecontrollo',bl:'Telecontrollo',kick:'Collegamenti rapidi',title:'Telecontrollo',sub:'Apri i sistemi di telecontrollo delle centrali',num:n,lab:'collegamenti'});
   $('#main').innerHTML=hero('…');
   if(modoOff){$('#main').insertAdjacentHTML('beforeend','<p class="muted">Per vedere i collegamenti serve la rete.</p>');return}
-  const r=await sb.from('link_telecontrollo').select('id,nome,descrizione,url,ordine').order('ordine');
+  const r=await sb.from('link_telecontrollo').select('id,nome,descrizione,url,ordine,icona,utente,password').order('ordine');
   if(corrente!=='telecontrollo')return;
   if(r.error){$('#main').insertAdjacentHTML('beforeend','<p class="late">Non riesco a leggere i collegamenti ('+esc(r.error.message)+').</p>');return}
+  const ICONE={telecontrollo:'Antenna',mobile:'Telefono',cloud:'Nuvola',monitor:'Monitor',bolt:'Fulmine',gauge:'Manometro'},ic=k=>ico(ICONE[k]?(k==='telecontrollo'?k:'tc_'+k):'telecontrollo');
   const L=r.data||[],host=u=>{try{return new URL(u).hostname}catch(e){return ''}};
   const ban='<div class="tc-ban"><div class="tc-rad"><i></i><i></i><i></i><b>'+ico('telecontrollo')+'</b></div><div><h3>'+(modifica?'Modifica i collegamenti':'Sistemi di telecontrollo')+'</h3><p>'+(modifica?'Cambia nomi, indirizzi e ordine; ricordati di premere Salva su ogni riga.':'Tocca un pulsante per aprire il sistema in una nuova scheda.')+'</p></div><button type="button" class="chip tc-md'+(modifica?' on':'')+'" id="tcMod">'+(modifica?'Fine':'Modifica')+'</button></div>';
   if(!modifica){
     const ok=L.filter(x=>/^https:\/\//i.test(x.url||''));
-    $('#main').innerHTML=hero(String(ok.length))+ban+(ok.length?'<div class="tc-gr">'+ok.map((x,i)=>'<a class="tc-t" href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer" style="--d:'+(i*70)+'ms"><span class="tc-ic">'+ico('telecontrollo')+'</span><span class="tc-tx"><b>'+esc(x.nome)+'</b>'+(x.descrizione?'<small>'+esc(x.descrizione)+'</small>':'')+'<em>'+esc(host(x.url))+'</em></span><span class="tc-go" aria-hidden="true">↗</span></a>').join('')+'</div>':'<p class="muted" style="margin-top:1rem">Nessun collegamento: premi Modifica per aggiungerne.</p>');
+    $('#main').innerHTML=hero(String(ok.length))+ban+(ok.length?'<div class="tc-gr">'+ok.map((x,i)=>'<div class="tc-w" style="--d:'+(i*70)+'ms"><a class="tc-t" href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer"><span class="tc-ic">'+ic(x.icona)+'</span><span class="tc-tx"><b>'+esc(x.nome)+'</b>'+(x.descrizione?'<small>'+esc(x.descrizione)+'</small>':'')+'<em>'+esc(host(x.url))+'</em></span><span class="tc-go" aria-hidden="true">↗</span></a>'+(x.utente||x.password?'<div class="tc-cr" data-i="'+i+'">'+(x.utente?'<button type="button" class="tc-cp" data-cp="utente"><small>Utente</small><b>'+esc(x.utente)+'</b><i>copia</i></button>':'')+(x.password?'<button type="button" class="tc-cp" data-cp="password"><small>Password</small><b data-pw>••••••••</b><i>copia</i></button><button type="button" class="tc-cp" data-eye>Mostra</button>':'')+'</div>':'')+'</div>').join('')+'</div>':'<p class="muted" style="margin-top:1rem">Nessun collegamento: premi Modifica per aggiungerne.</p>');
     $('#tcMod').onclick=()=>vistaTelecontrollo(true);
+    document.querySelectorAll('.tc-cr').forEach(c=>{const x=ok[+c.dataset.i];
+      c.querySelectorAll('[data-cp]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(x[b.dataset.cp]);toast(b.dataset.cp==='password'?'Password copiata':'Utente copiato')}catch(e){toast('Copia non riuscita')}});
+      const eye=c.querySelector('[data-eye]');
+      if(eye)eye.onclick=()=>{const pw=c.querySelector('[data-pw]'),vis=pw.dataset.v==='1';pw.dataset.v=vis?'0':'1';pw.textContent=vis?'••••••••':x.password;eye.textContent=vis?'Mostra':'Nascondi'}});
     return}
-  const riga=(x,i)=>'<div class="tc-row" data-id="'+(x?esc(x.id):'')+'"><div><label>Nome</label><input data-f="nome" maxlength="80" value="'+esc(x?x.nome:'')+'"></div><div><label>Descrizione (facoltativa)</label><input data-f="descrizione" maxlength="140" value="'+esc(x&&x.descrizione?x.descrizione:'')+'"></div><div><label>Indirizzo (deve iniziare con https://)</label><input data-f="url" inputmode="url" autocapitalize="off" autocomplete="off" value="'+esc(x?x.url:'')+'"></div><div class="tc-bt">'+(x?'<button type="button" class="chip" data-su'+(i===0?' disabled':'')+'>▲ Su</button><button type="button" class="chip" data-giu'+(i===L.length-1?' disabled':'')+'>▼ Giù</button>':'')+'<button type="button" class="chip on" data-sv>'+(x?'Salva':'Aggiungi')+'</button>'+(x?'<button type="button" class="chip" data-del>Elimina</button>':'')+'</div></div>';
+  const riga=(x,i)=>'<div class="tc-row" data-id="'+(x?esc(x.id):'')+'"><div><label>Nome</label><input data-f="nome" maxlength="80" value="'+esc(x?x.nome:'')+'"></div><div><label>Descrizione (facoltativa)</label><input data-f="descrizione" maxlength="140" value="'+esc(x&&x.descrizione?x.descrizione:'')+'"></div><div><label>Indirizzo (deve iniziare con https://)</label><input data-f="url" inputmode="url" autocapitalize="off" autocomplete="off" value="'+esc(x?x.url:'')+'"></div><div><label>Icona</label><select data-f="icona">'+Object.keys(ICONE).map(k=>'<option value="'+k+'"'+((x&&x.icona||'telecontrollo')===k?' selected':'')+'>'+ICONE[k]+'</option>').join('')+'</select></div><div><label>Utente (facoltativo)</label><input data-f="utente" maxlength="80" autocapitalize="off" autocomplete="off" value="'+esc(x&&x.utente?x.utente:'')+'"></div><div><label>Password (facoltativa, salvata nel database riservato)</label><input data-f="password" maxlength="120" autocapitalize="off" autocomplete="off" value="'+esc(x&&x.password?x.password:'')+'"></div><div class="tc-bt">'+(x?'<button type="button" class="chip" data-su'+(i===0?' disabled':'')+'>▲ Su</button><button type="button" class="chip" data-giu'+(i===L.length-1?' disabled':'')+'>▼ Giù</button>':'')+'<button type="button" class="chip on" data-sv>'+(x?'Salva':'Aggiungi')+'</button>'+(x?'<button type="button" class="chip" data-del>Elimina</button>':'')+'</div></div>';
   $('#main').innerHTML=hero(String(L.length))+ban+L.map(riga).join('')+'<h3 class="ch" style="margin-top:1.2rem">Nuovo collegamento</h3>'+riga(null,0);
   $('#tcMod').onclick=()=>vistaTelecontrollo(false);
-  const leggi=row=>{const g=f=>row.querySelector('[data-f='+f+']').value.trim();return{nome:g('nome'),descrizione:g('descrizione')||null,url:g('url')}};
+  const leggi=row=>{const g=f=>row.querySelector('[data-f='+f+']').value.trim();return{nome:g('nome'),descrizione:g('descrizione')||null,url:g('url'),icona:g('icona'),utente:g('utente')||null,password:g('password')||null}};
   const rinfresca=()=>vistaTelecontrollo(true);
   document.querySelectorAll('#main .tc-row').forEach((row,i)=>{
     const id=row.dataset.id,x=L[i];
