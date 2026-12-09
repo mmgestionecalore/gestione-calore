@@ -19,7 +19,7 @@ async function carica(){let out=[],da=0;for(;;){const{data,error}=await sb.from(
   if(error)throw error;out=out.concat(data||[]);if(!data||data.length<1000)break;da+=1000}return out}
 
 function elabora(rows){
-  const an={guasto:[],vuote:[],senzaData:[],calo:[],dupl:[],prova:[]},serie={};
+  const an={guasto:[],vuote:[],senzaData:[],calo:[],dupl:[],prova:[],anom:[]},serie={};
   rows.forEach(r=>{
     const imp=String(r.impianto||'').trim(),lab=r.lista+' · '+(imp||'(senza impianto)')+' · '+contLab(r.attivita);
     const tit=String(r.titolo||'');
@@ -39,6 +39,10 @@ function elabora(rows){
     s.pts.forEach(p=>{const l=pul[pul.length-1];
       if(l&&l.t===p.t){if(l.v!==p.v)an.dupl.push({lab:s.lista+' · '+s.imp+' · '+s.lab,d:p.d,v:p.v,n:'stessa data, valori diversi ('+fN(l.v,2)+' / '+fN(p.v,2)+'): tengo l\'ultimo inserito'});pul[pul.length-1]=p}
       else pul.push(p)});
+    {const lb=s.lista+' \u00b7 '+s.imp+' \u00b7 '+s.lab;let ch=true;
+     while(ch&&pul.length>2){ch=false;
+      for(let i=1;i<pul.length-1;i++){const p=pul[i-1],c=pul[i],n=pul[i+1];
+        if((c.v>n.v&&n.v>=p.v)||(c.v<p.v&&n.v>=p.v)){an.anom.push({lab:lb,d:c.d,v:c.v,n:'fuori sequenza tra '+fN(p.v,2)+' e '+fN(n.v,2)+': lettura scartata'});pul.splice(i,1);ch=true;break}}}}
     s.pts=pul;s.cons={};s.cov={};s.fuori=0;s.int=[];
     for(let i=1;i<pul.length;i++){
       const a=pul[i-1],b=pul[i],g=Math.round((b.t-a.t)/DAY),dv=b.v-a.v,
@@ -69,7 +73,7 @@ window.GCV.letture=async function(){
   const ultimaGlobale=S.reduce((m,s)=>s.ult>m?s.ult:m,'');
   let st={lotto:'',y:null,q:'',ap:{}};
   const haDati=y=>S.some(s=>s.cons[y]>0);
-  st.y=haDati(annoCorr)?annoCorr:(anni.slice().reverse().find(haDati)||annoCorr);
+  st.y=anni.slice().reverse().find(y=>giorniStag(y,oggiT)>=170&&haDati(y))||annoCorr;
 
   const css=document.getElementById('lcStyle')||document.head.appendChild(Object.assign(document.createElement('style'),{id:'lcStyle'}));
   css.textContent=
@@ -123,7 +127,7 @@ window.GCV.letture=async function(){
       '<p class="muted" style="margin:.2rem 0 .4rem">Contatori senza nessuna lettura dal 15/09/'+annoCorr+': senza la lettura di partenza i consumi della nuova stagione non si possono calcolare.</p>'+
       (mancanti.length?'<details class="lc-an"><summary>Mostra elenco</summary><ul class="lst">'+mancanti.map(s=>'<li>'+NOMI[s.lista]+' · '+esc(s.imp)+' · '+esc(s.lab)+' — ultima lettura '+fd(s.ult)+'</li>').join('')+'</ul></details>':'<p class="muted">Tutti i contatori hanno una lettura recente.</p>')+'</div>';
     // anomalie
-    const sezA=[['GUASTO','Letture segnate GUASTO (escluse dal calcolo)',an.guasto],['calo','Letture più basse della precedente (contatore sostituito o azzerato)',an.calo],['dup','Doppioni con valori diversi nello stesso giorno',an.dupl],['vuote','Righe senza valore di lettura o senza impianto',an.vuote],['sd','Righe senza data',an.senzaData],['prova','Righe di prova (titolo «test»)',an.prova]];
+    const sezA=[['GUASTO','Letture segnate GUASTO (escluse dal calcolo)',an.guasto],['calo','Letture più basse della precedente (contatore sostituito o azzerato)',an.calo],['anom','Letture fuori sequenza (probabile errore di battitura, scartate dal calcolo)',an.anom],['dup','Doppioni con valori diversi nello stesso giorno',an.dupl],['vuote','Righe senza valore di lettura o senza impianto',an.vuote],['sd','Righe senza data',an.senzaData],['prova','Righe di prova (titolo «test»)',an.prova]];
     const fa=a=>st.lotto?a.filter(x=>x.lab.indexOf(st.lotto+' ·')===0):a;
     h+='<div class="card" style="margin-top:.8rem"><h3 style="margin-top:0">Dati da controllare</h3>'+sezA.map(([k,t,a])=>{a=fa(a);return '<details class="lc-an"><summary><span class="qd-n '+(a.length?'wa':'ok')+'">'+a.length+'</span> '+t+'</summary>'+(a.length?'<ul class="lst">'+a.map(x=>'<li>'+esc(x.lab)+' · '+fd(x.d)+(x.v!=null?' · '+fN(x.v,2):'')+(x.n?' · '+esc(x.n):'')+'</li>').join('')+'</ul>':'')+'</details>'}).join('')+'</div>';
     h+='<p class="muted" style="margin-top:.8rem">Dati copiati dalle liste SharePoint Letture_L1, Letture_L2 e Letture_TLR; ultima lettura presente: '+fd(ultimaGlobale)+'. Le liste originali non vengono modificate.</p>';
