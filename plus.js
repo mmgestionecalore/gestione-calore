@@ -4,7 +4,7 @@
    3) Link diretti e tasto Indietro
    4) Ricerca anche senza rete
    5) Scadenze nel calendario del telefono (collegamento che si aggiorna da solo)
-   6) Gradi giorno (ARPA Lombardia, Milano Brera)
+   6) Gradi giorno (ARPA Lombardia, Milano Lambrate)
    Si appoggia alle funzioni di app.js, che restano invariate. */
 (function(){
 'use strict';
@@ -14,6 +14,7 @@ const W=window;
 /* ---------- icone e sezioni nuove ---------- */
 IC.appunti='<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>';
 IC.qualita='<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>';
+IC.telecontrollo='<circle cx="12" cy="11" r="2"/><path d="M12 13v8M8 21h8M7.8 6.8a6 6 0 0 0 0 8.4M16.2 6.8a6 6 0 0 1 0 8.4M4.9 3.9a10 10 0 0 0 0 14.2M19.1 3.9a10 10 0 0 1 0 14.2"/>';
 IC.gradi='<path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>';
 IC.foto='<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>';
 IC.cal='<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>';
@@ -25,7 +26,7 @@ MODULI.appunti={nome:'Appunti',tab:'appunti',ord:['creato_il',false],
 (function(){const ks=Object.keys(MODULI),i=ks.indexOf('attivita');if(i<0)return;const dopo=ks.slice(i+1).filter(k=>k!=='appunti'),tmp={};dopo.forEach(k=>{tmp[k]=MODULI[k];delete MODULI[k]});const a=MODULI.appunti;delete MODULI.appunti;MODULI.appunti=a;dopo.forEach(k=>{MODULI[k]=tmp[k]})})();
 if(TABELLE.indexOf('appunti')<0)TABELLE.push('appunti');
 
-const VISTE={appunti:vistaAppunti,qualita:vistaQualita,gradi:vistaGradi};
+const VISTE={appunti:vistaAppunti,qualita:vistaQualita,gradi:vistaGradi,telecontrollo:()=>vistaTelecontrollo()};
 const NOTE_K=['oggi','hub','mappa','contabilita','altro','riferimenti'];
 
 function preparaVista(k){
@@ -408,9 +409,9 @@ async function calendarioLive(){
 }
 
 /* ======================================================================
-   6) GRADI GIORNO – ARPA Lombardia, stazione Milano Brera (sensore 5897)
+   6) GRADI GIORNO – ARPA Lombardia, stazione Milano Lambrate (sensore 2001, la stessa del file di storico)
    ====================================================================== */
-const GG_URL='https://www.dati.lombardia.it/resource/647i-nhxk.json',GG_SENS='5897',GG_BASE=20,GG_CONV=2404,GG_KEY='gc_gg_v1';
+const GG_URL='https://www.dati.lombardia.it/resource/647i-nhxk.json',GG_SENS='2001',GG_BASE=20,GG_CONV=2404,GG_KEY='gc_gg_v2';
 const ggStag=d=>{const y=+d.slice(0,4),md=d.slice(5);return md>='10-15'?y:md<='04-15'?y-1:null};
 async function ggDati(){
   let c={};try{c=JSON.parse(localStorage.getItem(GG_KEY)||'{}')}catch(e){}
@@ -442,6 +443,19 @@ function ggStagioni(d,st){
     const i0=Date.UTC(s,9,15),idx=Math.round((Date.UTC(+g.slice(0,4),+g.slice(5,7)-1,+g.slice(8,10))-i0)/864e5);o.cum[idx]=o.gg});
   Object.values(S).forEach(o=>{let last=0;for(let i=0;i<o.cum.length;i++){if(o.cum[i]==null)o.cum[i]=last;else last=o.cum[i]}});
   return S;
+}
+async function vistaTelecontrollo(){
+  glSkin(true);
+  const hero=n=>glHero({ic:'telecontrollo',bl:'Telecontrollo',kick:'Collegamenti rapidi',title:'Telecontrollo',sub:'Apri i sistemi di telecontrollo delle centrali',num:n,lab:'collegamenti'});
+  $('#main').innerHTML=hero('…');
+  if(modoOff){$('#main').insertAdjacentHTML('beforeend','<p class="muted">Per vedere i collegamenti serve la rete.</p>');return}
+  const r=await sb.from('link_telecontrollo').select('nome,descrizione,url,ordine').order('ordine');
+  if(corrente!=='telecontrollo')return;
+  if(r.error){$('#main').insertAdjacentHTML('beforeend','<p class="late">Non riesco a leggere i collegamenti ('+esc(r.error.message)+').</p>');return}
+  const L=(r.data||[]).filter(x=>/^https:\/\//i.test(x.url||''));
+  $('#main').innerHTML=hero(String(L.length))+'<div class="card" style="margin-top:1rem"><h3 class="ch">'+ico('telecontrollo')+'Sistemi di telecontrollo</h3><div style="display:grid;gap:.7rem;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">'+
+    (L.length?L.map(x=>'<a class="btn" href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer" style="display:flex;flex-direction:column;align-items:flex-start;gap:.15rem;padding:.9rem 1.1rem"><b style="font-size:1.05rem">'+esc(x.nome)+'</b>'+(x.descrizione?'<span style="font-size:.85rem;opacity:.85">'+esc(x.descrizione)+'</span>':'')+'</a>').join(''):'<p class="muted">Nessun collegamento.</p>')+
+    '</div><p class="muted" style="font-size:12px;margin:.8rem 0 0">Si aprono in una nuova scheda. Serve l’accesso aziendale ai singoli sistemi.</p></div>';
 }
 async function vistaGradi(){
   glSkin(true);
@@ -487,8 +501,8 @@ async function vistaGradi(){
     anni.slice().reverse().map(a=>{const o=S[a];return'<tr'+(a===sAtt?' class="gg-cur"':'')+'><td>'+sl(a)+(a===sAtt?' <span class="muted">(in corso)</span>':'')+(o.arpa&&a!==sAtt?' <span class="muted" title="Gradi giorno giornalieri ARPA Lombardia (sensore 2001), dal file di storico">· ARPA</span>':'')+'</td>'+MESI.map(m=>'<td class="n">'+(o.mesi[m[0]]!=null?f0(o.mesi[m[0]]):'')+'</td>').join('')+'<td class="n"><b>'+f0(o.gg)+'</b></td><td class="n">'+f0(allaData(a))+'</td><td class="n">'+((a===sAtt?o.poveri:o.poveri+Math.max(0,attesi(a)-o.giorni-o.poveri))||'')+'</td></tr>'}).join('')+
     (prec.length?'<tr class="gg-ref"><td><b>Media storica</b> <span class="muted">('+prec.length+' stagioni)</span></td>'+MESI.map(m=>'<td class="n">'+f0(prec.reduce((t,a)=>t+(S[a].mesi[m[0]]||0),0)/prec.length)+'</td>').join('')+'<td class="n"><b>'+f0(refMed)+'</b></td><td class="n">'+f0(mediaPrec)+'</td><td class="n"></td></tr>'+
       '<tr class="gg-ref"><td>Più mite · più fredda</td><td class="n" colspan="'+MESI.length+'"></td><td class="n">'+f0(refMin)+' · '+f0(refMax)+'</td><td class="n"></td><td class="n"></td></tr>':'')+'</tbody></table></div>'+
-    '<p class="muted" style="font-size:12px;margin:.6rem 0 0">GG = somma, per ogni giorno della stagione (zona E: 15 ottobre – 15 aprile), di '+GG_BASE+' °C meno la temperatura media del giorno, quando è più bassa. Milano ha '+GG_CONV.toLocaleString('it-IT')+' GG convenzionali (DPR 412/1993). I giorni con meno di 100 misure su 144 non sono conteggiati. Il servizio regionale conserva solo gli ultimi mesi: l’app salva ogni giorno nel database, così lo storico cresce stagione dopo stagione (dati propri da maggio 2026). Le stagioni 2022/23–2025/26 vengono dal file di storico ARPA (gradi giorno giornalieri già calcolati, sensore 2001, caricati il 09/12/2026) e fanno da base di riferimento: i totali sono sommati sulla stessa finestra 15 ottobre – 15 aprile, perciò possono differire dai totali del file, che copriva periodi diversi da stagione a stagione. Le prime tre stagioni si fermano al 14 aprile.</p>'+
-    '<p class="muted" style="font-size:12px;margin:.3rem 0 0">Fonte: ARPA Lombardia, stazione Milano Brera, tramite Open Data Regione Lombardia (licenza CC BY 4.0). Aggiornato '+fmtDT(new Date(c.agg||Date.now()).toISOString())+'.</p></div>';
+    '<p class="muted" style="font-size:12px;margin:.6rem 0 0">GG = somma, per ogni giorno della stagione (zona E: 15 ottobre – 15 aprile), di '+GG_BASE+' °C meno la temperatura media del giorno, quando è più bassa. Milano ha '+GG_CONV.toLocaleString('it-IT')+' GG convenzionali (DPR 412/1993). I giorni con meno di 100 misure su 144 non sono conteggiati. Il servizio regionale conserva solo gli ultimi mesi: l’app salva ogni giorno nel database, così lo storico cresce stagione dopo stagione (dati propri da maggio 2026). Le stagioni 2022/23–2025/26 vengono dal file di storico ARPA (gradi giorno giornalieri già calcolati per la stessa stazione di Milano Lambrate, caricati il 09/12/2026) e fanno da base di riferimento: i totali sono sommati sulla stessa finestra 15 ottobre – 15 aprile, perciò possono differire dai totali del file, che copriva periodi diversi da stagione a stagione. Le prime tre stagioni si fermano al 14 aprile.</p>'+
+    '<p class="muted" style="font-size:12px;margin:.3rem 0 0">Fonte: ARPA Lombardia, stazione Milano Lambrate (sensore 2001), tramite Open Data Regione Lombardia (licenza CC BY 4.0). Aggiornato '+fmtDT(new Date(c.agg||Date.now()).toISOString())+'.</p></div>';
   $('#main').innerHTML=h;
 }
 
@@ -543,7 +557,7 @@ altroVista=async function(){
   await _altroVista();
   if(corrente!=='altro')return;
   const ch=document.querySelector('#main .chips');if(!ch)return;
-  ch.insertAdjacentHTML('beforeend','<span class="sep"></span><button type="button" class="chip" data-pv="qualita">'+ico('qualita')+' Qualità dei dati</button><button type="button" class="chip" data-pv="gradi">'+ico('gradi')+' Gradi giorno</button><button type="button" class="chip" data-pv="cal">'+ico('cal')+' Scadenze nel calendario</button>');
+  ch.insertAdjacentHTML('beforeend','<span class="sep"></span><button type="button" class="chip" data-pv="qualita">'+ico('qualita')+' Qualità dei dati</button><button type="button" class="chip" data-pv="gradi">'+ico('gradi')+' Gradi giorno</button><button type="button" class="chip" data-pv="telecontrollo">'+ico('telecontrollo')+' Telecontrollo</button><button type="button" class="chip" data-pv="cal">'+ico('cal')+' Scadenze nel calendario</button>');
   ch.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>b.dataset.pv==='cal'?calendarioLive():apri(b.dataset.pv));
 };
 const _oggiVista=oggiVista;
@@ -555,7 +569,7 @@ oggiVista=async function(){
     const n=q.count||0,home=$('#home')||$('#main');if(!home||$('#apOggi'))return r;
     const d=document.createElement('div');d.id='apOggi';d.className='chips';d.style.margin='.6rem 0';
     d.innerHTML=(n||coda.length?'<button type="button" class="chip on" data-pv="appunti">'+ico('appunti')+' Appunti da vedere <span>'+n+'</span>'+(coda.length?' · sul telefono <span>'+coda.length+'</span>':'')+'</button>':'')+
-      '<button type="button" class="chip" data-pv="qualita">'+ico('qualita')+' Qualità dei dati</button><button type="button" class="chip" data-pv="gradi">'+ico('gradi')+' Gradi giorno</button><button type="button" class="chip" data-pv="cal">'+ico('cal')+' Scadenze nel calendario</button>';
+      '<button type="button" class="chip" data-pv="qualita">'+ico('qualita')+' Qualità dei dati</button><button type="button" class="chip" data-pv="gradi">'+ico('gradi')+' Gradi giorno</button><button type="button" class="chip" data-pv="telecontrollo">'+ico('telecontrollo')+' Telecontrollo</button><button type="button" class="chip" data-pv="cal">'+ico('cal')+' Scadenze nel calendario</button>';
     home.insertBefore(d,home.firstChild);
     d.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>b.dataset.pv==='cal'?calendarioLive():apri(b.dataset.pv));
   }catch(e){}
@@ -565,7 +579,7 @@ oggiVista=async function(){
 const _disegna=disegna;
 disegna=function(){
   if(corrente==='appunti')return vistaAppunti();
-  if(corrente==='qualita'||corrente==='gradi')return;
+  if(corrente==='qualita'||corrente==='gradi'||corrente==='telecontrollo')return;
   return _disegna.apply(this,arguments);
 };
 
