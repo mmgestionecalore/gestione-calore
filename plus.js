@@ -433,10 +433,10 @@ async function ggDati(){
   return c;
 }
 function ggStagioni(d,st){
-  const S={},m={};
-  Object.keys(st||{}).forEach(g=>{m[g]=[null,999,st[g]]});
-  Object.keys(d).forEach(g=>{m[g]=d[g]});
-  Object.keys(m).sort().forEach(g=>{const s=ggStag(g);if(s==null)return;const x=m[g],n=x[1];const o=S[s]||(S[s]={anno:s,gg:0,giorni:0,poveri:0,mesi:{},cum:[],arpa:0});
+  const S={},mm={};
+  Object.keys(st||{}).forEach(g=>{mm[g]=[null,999,st[g]]});
+  Object.keys(d).forEach(g=>{mm[g]=d[g]});
+  Object.keys(mm).sort().forEach(g=>{const s=ggStag(g);if(s==null)return;const x=mm[g],n=x[1];const o=S[s]||(S[s]={anno:s,gg:0,giorni:0,poveri:0,mesi:{},cum:[],arpa:0});
     const v=x.length>2?x[2]:(n>=100?Math.max(0,GG_BASE-x[0]):null);if(x.length>2)o.arpa++;if(v==null){o.poveri++;return}
     o.gg+=v;o.giorni++;const m=g.slice(5,7);o.mesi[m]=(o.mesi[m]||0)+v;
     const i0=Date.UTC(s,9,15),idx=Math.round((Date.UTC(+g.slice(0,4),+g.slice(5,7)-1,+g.slice(8,10))-i0)/864e5);o.cum[idx]=o.gg});
