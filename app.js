@@ -1055,7 +1055,7 @@ function glOggi(){
   var k=dentro?'Stagione termica '+S.i.getFullYear()+'/'+String(S.f.getFullYear()).slice(2)+' · zona E, Milano':'Fuori dal periodo di accensione · zona E, Milano';
   var t=dentro?'In corso: giorno '+S.n+' di '+S.tot:'Prossima accensione: '+fd(S.i);
   var sb=dentro?'Periodo di accensione dal '+fd(S.i)+' al '+fd(S.f):'Il periodo di accensione va dal '+fmtD(iso(S.i)).slice(0,5)+' al '+fmtD(iso(S.f)).slice(0,5);
-  var num=dentro?S.aFine:S.aInizio,lab=dentro?(num===1?'giorno':'giorni')+' alla fine dell accensione':(num===1?'giorno':'giorni')+' alla prossima accensione';
+  var num=dentro?S.aFine:S.aInizio,lab=dentro?(num===1?'giorno':'giorni')+' alla fine della stagione termica':(num===1?'giorno':'giorni')+' alla prossima accensione';
   return'<section class="ho'+(dentro?'':' fuori')+'">'+gcArt(!dentro)+'<div class="ho-d"><span>'+esc(wd)+'</span><b>'+now.getDate()+'</b><span>'+esc(mo)+'</span></div>'+
     '<div><div class="ho-k">'+ico(dentro?'fiamma':'neve')+esc(k)+'</div><div class="ho-t">'+esc(t)+'</div><div class="ho-s">'+esc(sb)+'</div>'+
     '<div class="ho-p"><i style="width:'+pct+'%"></i><span class="ho-mk" style="left:'+pct+'%">'+SC_FL.replace('CLS','')+'</span></div><div class="ho-l"><span>'+(dentro?fd(S.i):'15/04')+'</span><span>'+pct+'%</span><span>'+(dentro?fd(S.f):'15/10')+'</span></div></div>'+
