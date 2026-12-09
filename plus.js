@@ -32,6 +32,7 @@ MODULI.appunti={nome:'Appunti',tab:'appunti',ord:['creato_il',false],
 if(TABELLE.indexOf('appunti')<0)TABELLE.push('appunti');
 
 const VISTE={appunti:vistaAppunti,qualita:vistaQualita,gradi:vistaGradi,telecontrollo:()=>vistaTelecontrollo()};
+window.GCV=VISTE;
 const NOTE_K=['oggi','hub','mappa','contabilita','altro','riferimenti'];
 /* Memoria operativa e Registro modifiche passano sotto «Altro»; Telecontrollo ha un suo pulsante nella barra */
 if(MODULI.memoria)MODULI.memoria.altro=1;
@@ -44,7 +45,7 @@ if(MODULI.registro)MODULI.registro.altro=1;
 function preparaVista(k){
   try{schedaCt=null}catch(e){}
   corrente=k;sort=null;limite=LIM;$('#search').value='';$('#main').removeAttribute('data-hub');glFont();
-  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===(k==='appunti'||k==='telecontrollo'?k:'altro')));
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===(k==='appunti'||k==='telecontrollo'||k==='letture'?k:'altro')));
 }
 
 /* ======================================================================
@@ -652,7 +653,7 @@ oggiVista=async function(){
 const _disegna=disegna;
 disegna=function(){
   if(corrente==='appunti')return vistaAppunti();
-  if(corrente==='qualita'||corrente==='gradi'||corrente==='telecontrollo')return;
+  if(corrente==='qualita'||corrente==='gradi'||corrente==='telecontrollo'||corrente==='letture')return;
   return _disegna.apply(this,arguments);
 };
 
