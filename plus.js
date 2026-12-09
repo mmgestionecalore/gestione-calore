@@ -415,8 +415,10 @@ const ggStag=d=>{const y=+d.slice(0,4),md=d.slice(5);return md>='10-15'?y:md<='0
 async function ggDati(){
   let c={};try{c=JSON.parse(localStorage.getItem(GG_KEY)||'{}')}catch(e){}
   c.d=c.d||{};
-  if(c.agg&&Date.now()-c.agg<6*3600e3)return c;
+  if(c.agg&&c.s&&Date.now()-c.agg<6*3600e3)return c;
   /* storico salvato nel database (il servizio regionale tiene solo gli ultimi mesi) */
+  /* storico ARPA (file CONFRONTO, 4 stagioni): GG giornalieri già calcolati, caricati una volta nel database */
+  if(!c.s||!Object.keys(c.s).length||Date.now()-(c.sAgg||0)>24*3600e3){try{const st=await tutto('gradi_giorno_storico','giorno,gg');if(st&&st.data&&st.data.length){c.s={};st.data.forEach(x=>{c.s[x.giorno]=Number(x.gg)});c.sAgg=Date.now()}}catch(e){}}
   const db=await tutto('gradi_giorno','giorno,t_media,misure'),inDb={};
   (db.data||[]).forEach(x=>{const v=[Number(x.t_media),x.misure];c.d[x.giorno]=v;inDb[x.giorno]=v});
   const giorni=Object.keys(inDb).sort(),ultimo=giorni.length?giorni[giorni.length-1]:null;
@@ -430,10 +432,12 @@ async function ggDati(){
   c.agg=Date.now();try{localStorage.setItem(GG_KEY,JSON.stringify(c))}catch(e){}
   return c;
 }
-function ggStagioni(d){
-  const S={};
-  Object.keys(d).sort().forEach(g=>{const s=ggStag(g);if(s==null)return;const[t,n]=d[g];const o=S[s]||(S[s]={anno:s,gg:0,giorni:0,poveri:0,mesi:{},cum:[]});
-    const v=n>=100?Math.max(0,GG_BASE-t):null;if(v==null){o.poveri++;return}
+function ggStagioni(d,st){
+  const S={},m={};
+  Object.keys(st||{}).forEach(g=>{m[g]=[null,999,st[g]]});
+  Object.keys(d).forEach(g=>{m[g]=d[g]});
+  Object.keys(m).sort().forEach(g=>{const s=ggStag(g);if(s==null)return;const x=m[g],n=x[1];const o=S[s]||(S[s]={anno:s,gg:0,giorni:0,poveri:0,mesi:{},cum:[],arpa:0});
+    const v=x.length>2?x[2]:(n>=100?Math.max(0,GG_BASE-x[0]):null);if(x.length>2)o.arpa++;if(v==null){o.poveri++;return}
     o.gg+=v;o.giorni++;const m=g.slice(5,7);o.mesi[m]=(o.mesi[m]||0)+v;
     const i0=Date.UTC(s,9,15),idx=Math.round((Date.UTC(+g.slice(0,4),+g.slice(5,7)-1,+g.slice(8,10))-i0)/864e5);o.cum[idx]=o.gg});
   Object.values(S).forEach(o=>{let last=0;for(let i=0;i<o.cum.length;i++){if(o.cum[i]==null)o.cum[i]=last;else last=o.cum[i]}});
@@ -446,13 +450,18 @@ async function vistaGradi(){
     let old={};try{old=JSON.parse(localStorage.getItem(GG_KEY)||'{}')}catch(_){}
     if(old.d&&Object.keys(old.d).length)c=old;else{$('#main').insertAdjacentHTML('beforeend','<p class="late">Non riesco a leggere i dati ARPA ('+esc(e.message)+'). Riprova più tardi.</p>');return}}
   if(corrente!=='gradi')return;
-  const S=ggStagioni(c.d),anni=Object.keys(S).map(Number).sort();
+  const S=ggStagioni(c.d,c.s),anni=Object.keys(S).map(Number).sort();
   const oggiS=iso(new Date()),sAtt=ggStag(oggiS),idxOggi=sAtt!=null?Math.round((Date.UTC(+oggiS.slice(0,4),+oggiS.slice(5,7)-1,+oggiS.slice(8,10))-Date.UTC(sAtt,9,15))/864e5)-1:null;
   const cur=sAtt!=null?S[sAtt]:null;
   const prec=anni.filter(a=>a!==sAtt&&S[a].cum.length>150);
   const allaData=a=>idxOggi!=null&&S[a].cum.length?S[a].cum[Math.min(idxOggi,S[a].cum.length-1)]:null;
   const mediaPrec=prec.length&&idxOggi!=null?prec.reduce((s,a)=>s+allaData(a),0)/prec.length:null;
   const f0=n=>n==null?'—':Math.round(n).toLocaleString('it-IT');
+  /* base di riferimento: media delle stagioni precedenti (stessa finestra 15/10-15/04, stessi giorni) */
+  const NI=183,serie=a=>{const cu=S[a].cum,u=cu.length?cu[cu.length-1]:0,o=[];for(let i=0;i<NI;i++)o.push(i<cu.length?cu[i]:u);return o};
+  const refCum=prec.length?Array.from({length:NI},(_,i)=>prec.reduce((t,a)=>t+serie(a)[i],0)/prec.length):null;
+  const tot=prec.map(a=>S[a].gg),refMin=tot.length?Math.min(...tot):null,refMax=tot.length?Math.max(...tot):null,refMed=tot.length?tot.reduce((x,y)=>x+y,0)/tot.length:null;
+  const attesi=a=>Math.round((Date.UTC(a+1,3,15)-Date.UTC(a,9,15))/864e5)+1;
   const sl=a=>a+'/'+String((a+1)%100).padStart(2,'0');
   let sub,sub2='',num,lab='GG da inizio stagione';
   if(cur){num=f0(cur.gg);const dlt=mediaPrec?Math.round(100*(cur.gg-mediaPrec)/mediaPrec):null;
@@ -469,13 +478,16 @@ async function vistaGradi(){
   [['15/10',0],['1/11',17],['1/12',47],['1/1',78],['1/2',109],['1/3',137],['1/4',168],['15/4',182]].forEach(m=>{svg+='<text x="'+X(m[1])+'" y="'+(Hd-8)+'" text-anchor="middle" class="gg-tx">'+m[0]+'</text>'});
   anni.forEach((a,i)=>{const cu=S[a].cum;if(!cu.length)return;const cc=a===sAtt?'#ff5a1f':col[i%col.length];
     svg+='<polyline fill="none" stroke="'+cc+'" stroke-width="'+(a===sAtt?3:1.8)+'" points="'+cu.map((v,j)=>X(j).toFixed(1)+','+Y(v).toFixed(1)).join(' ')+'"/>'+'<text x="'+(X(cu.length-1)+4)+'" y="'+(Y(cu[cu.length-1])+4)+'" class="gg-tx" fill="'+cc+'">'+sl(a)+'</text>'});
+  if(refCum)svg+='<polyline fill="none" stroke="#e8cfb2" stroke-width="2.2" stroke-dasharray="6 5" points="'+refCum.map((v,j)=>X(j).toFixed(1)+','+Y(v).toFixed(1)).join(' ')+'"/><text x="'+(X(NI-1)+4)+'" y="'+(Y(refCum[NI-1])+4)+'" class="gg-tx" fill="#e8cfb2">media</text>';
   svg+='</svg>';
-  h+='<div class="card" style="margin-top:1rem"><h3 class="ch">'+ico('gradi')+'Gradi giorno accumulati, stagione per stagione</h3>'+svg+'</div>';
+  h+='<div class="card" style="margin-top:1rem"><h3 class="ch">'+ico('gradi')+'Gradi giorno accumulati, stagione per stagione</h3>'+svg+(refCum?'<p class="muted" style="font-size:12px;margin:.4rem 0 0">Linea tratteggiata: media delle '+prec.length+' stagioni precedenti ('+prec.map(sl).join(', ')+').</p>':'')+'</div>';
   /* tabella */
   const MESI=[['10','Ott'],['11','Nov'],['12','Dic'],['01','Gen'],['02','Feb'],['03','Mar'],['04','Apr']];
   h+='<div class="card" style="margin-top:1rem"><h3 class="ch">Per mese</h3><div class="tw"><table class="gg-t"><thead><tr><th>Stagione</th>'+MESI.map(m=>'<th class="n">'+m[1]+'</th>').join('')+'<th class="n">Totale</th><th class="n">Alla data di oggi</th><th class="n">Giorni senza dato</th></tr></thead><tbody>'+
-    anni.slice().reverse().map(a=>{const o=S[a];return'<tr'+(a===sAtt?' class="gg-cur"':'')+'><td>'+sl(a)+(a===sAtt?' <span class="muted">(in corso)</span>':'')+'</td>'+MESI.map(m=>'<td class="n">'+(o.mesi[m[0]]!=null?f0(o.mesi[m[0]]):'')+'</td>').join('')+'<td class="n"><b>'+f0(o.gg)+'</b></td><td class="n">'+f0(allaData(a))+'</td><td class="n">'+(o.poveri||'')+'</td></tr>'}).join('')+'</tbody></table></div>'+
-    '<p class="muted" style="font-size:12px;margin:.6rem 0 0">GG = somma, per ogni giorno della stagione (zona E: 15 ottobre – 15 aprile), di '+GG_BASE+' °C meno la temperatura media del giorno, quando è più bassa. Milano ha '+GG_CONV.toLocaleString('it-IT')+' GG convenzionali (DPR 412/1993). I giorni con meno di 100 misure su 144 non sono conteggiati. Il servizio regionale conserva solo gli ultimi mesi: l’app salva ogni giorno nel database, così lo storico cresce stagione dopo stagione (dati da maggio 2026).</p>'+
+    anni.slice().reverse().map(a=>{const o=S[a];return'<tr'+(a===sAtt?' class="gg-cur"':'')+'><td>'+sl(a)+(a===sAtt?' <span class="muted">(in corso)</span>':'')+(o.arpa&&a!==sAtt?' <span class="muted" title="Gradi giorno giornalieri ARPA Lombardia (sensore 2001), dal file di storico">· ARPA</span>':'')+'</td>'+MESI.map(m=>'<td class="n">'+(o.mesi[m[0]]!=null?f0(o.mesi[m[0]]):'')+'</td>').join('')+'<td class="n"><b>'+f0(o.gg)+'</b></td><td class="n">'+f0(allaData(a))+'</td><td class="n">'+((a===sAtt?o.poveri:o.poveri+Math.max(0,attesi(a)-o.giorni-o.poveri))||'')+'</td></tr>'}).join('')+
+    (prec.length?'<tr class="gg-ref"><td><b>Media storica</b> <span class="muted">('+prec.length+' stagioni)</span></td>'+MESI.map(m=>'<td class="n">'+f0(prec.reduce((t,a)=>t+(S[a].mesi[m[0]]||0),0)/prec.length)+'</td>').join('')+'<td class="n"><b>'+f0(refMed)+'</b></td><td class="n">'+f0(mediaPrec)+'</td><td class="n"></td></tr>'+
+      '<tr class="gg-ref"><td>Più mite · più fredda</td><td class="n" colspan="'+MESI.length+'"></td><td class="n">'+f0(refMin)+' · '+f0(refMax)+'</td><td class="n"></td><td class="n"></td></tr>':'')+'</tbody></table></div>'+
+    '<p class="muted" style="font-size:12px;margin:.6rem 0 0">GG = somma, per ogni giorno della stagione (zona E: 15 ottobre – 15 aprile), di '+GG_BASE+' °C meno la temperatura media del giorno, quando è più bassa. Milano ha '+GG_CONV.toLocaleString('it-IT')+' GG convenzionali (DPR 412/1993). I giorni con meno di 100 misure su 144 non sono conteggiati. Il servizio regionale conserva solo gli ultimi mesi: l’app salva ogni giorno nel database, così lo storico cresce stagione dopo stagione (dati propri da maggio 2026). Le stagioni 2022/23–2025/26 vengono dal file di storico ARPA (gradi giorno giornalieri già calcolati, sensore 2001, caricati il 09/12/2026) e fanno da base di riferimento: i totali sono sommati sulla stessa finestra 15 ottobre – 15 aprile, perciò possono differire dai totali del file, che copriva periodi diversi da stagione a stagione. Le prime tre stagioni si fermano al 14 aprile.</p>'+
     '<p class="muted" style="font-size:12px;margin:.3rem 0 0">Fonte: ARPA Lombardia, stazione Milano Brera, tramite Open Data Regione Lombardia (licenza CC BY 4.0). Aggiornato '+fmtDT(new Date(c.agg||Date.now()).toISOString())+'.</p></div>';
   $('#main').innerHTML=h;
 }
