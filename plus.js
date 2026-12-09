@@ -28,11 +28,18 @@ if(TABELLE.indexOf('appunti')<0)TABELLE.push('appunti');
 
 const VISTE={appunti:vistaAppunti,qualita:vistaQualita,gradi:vistaGradi,telecontrollo:()=>vistaTelecontrollo()};
 const NOTE_K=['oggi','hub','mappa','contabilita','altro','riferimenti'];
+/* Memoria operativa e Registro modifiche passano sotto «Altro»; Telecontrollo ha un suo pulsante nella barra */
+if(MODULI.memoria)MODULI.memoria.altro=1;
+if(MODULI.registro)MODULI.registro.altro=1;
+(function(){const nav=document.getElementById('nav');if(!nav)return;
+  const metti=()=>{const alt=nav.querySelector('button[data-k=altro]');if(!alt||nav.querySelector('button[data-k=telecontrollo]'))return;
+    const b=document.createElement('button');b.innerHTML=ico('telecontrollo')+'<span>Telecontrollo</span>';b.dataset.k='telecontrollo';b.onclick=()=>apri('telecontrollo');nav.insertBefore(b,alt)};
+  new MutationObserver(metti).observe(nav,{childList:true});metti()})();
 
 function preparaVista(k){
   try{schedaCt=null}catch(e){}
   corrente=k;sort=null;limite=LIM;$('#search').value='';$('#main').removeAttribute('data-hub');glFont();
-  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===(k==='appunti'?'appunti':'altro')));
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===(k==='appunti'||k==='telecontrollo'?k:'altro')));
 }
 
 /* ======================================================================
@@ -444,18 +451,70 @@ function ggStagioni(d,st){
   Object.values(S).forEach(o=>{let last=0;for(let i=0;i<o.cum.length;i++){if(o.cum[i]==null)o.cum[i]=last;else last=o.cum[i]}});
   return S;
 }
-async function vistaTelecontrollo(){
+async function vistaTelecontrollo(modifica){
   glSkin(true);
+  if(!document.getElementById('tcStyle')){const s=document.createElement('style');s.id='tcStyle';s.textContent=
+    '.tc-ban{position:relative;overflow:hidden;display:flex;align-items:center;gap:1.2rem;padding:1.1rem 1.3rem;border-radius:16px;margin-top:1rem;border:1px solid rgba(255,170,70,.28);background:radial-gradient(120% 140% at 0% 0%,rgba(255,170,70,.22),rgba(255,120,40,.05) 55%,transparent),linear-gradient(135deg,rgba(255,255,255,.05),rgba(255,255,255,0))}'+
+    '.tc-rad{position:relative;flex:0 0 86px;height:86px;display:grid;place-items:center}'+
+    '.tc-rad i{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(255,170,70,.55);opacity:0;animation:tcOnda 3.6s ease-out infinite}'+
+    '.tc-rad i:nth-child(2){animation-delay:1.2s}.tc-rad i:nth-child(3){animation-delay:2.4s}'+
+    '.tc-rad b{position:relative;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,var(--btn1),var(--btn2));color:var(--onbtn,#2b1204);box-shadow:0 6px 18px rgba(255,140,40,.35)}'+
+    '.tc-rad b svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}'+
+    '@keyframes tcOnda{0%{transform:scale(.45);opacity:.9}100%{transform:scale(1.15);opacity:0}}'+
+    '.tc-ban h3{margin:0 0 .2rem;font-size:1.15rem}.tc-ban p{margin:0;opacity:.8;font-size:.92rem}'+
+    '.tc-ban .tc-md{margin-left:auto;flex:0 0 auto}'+
+    '.tc-gr{display:grid;gap:.9rem;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));margin-top:1rem}'+
+    '.tc-t{position:relative;display:flex;align-items:center;gap:.95rem;padding:1.05rem 1.15rem;border-radius:16px;text-decoration:none;color:inherit;border:1px solid rgba(255,170,70,.25);background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;animation:tcEntra .5s ease both;animation-delay:var(--d,0ms)}'+
+    '.tc-t:hover,.tc-t:focus-visible{transform:translateY(-3px);border-color:rgba(255,170,70,.75);box-shadow:0 10px 26px rgba(255,140,40,.22);outline:0}'+
+    '.tc-ic{flex:0 0 52px;height:52px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,var(--btn1),var(--btn2));color:var(--onbtn,#2b1204)}'+
+    '.tc-ic svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}'+
+    '.tc-tx{display:flex;flex-direction:column;min-width:0;gap:.1rem}.tc-tx b{font-size:1.08rem}.tc-tx small{opacity:.85;font-size:.86rem}.tc-tx em{font-style:normal;opacity:.55;font-size:.76rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
+    '.tc-go{margin-left:auto;font-size:1.3rem;opacity:.6;transition:transform .18s ease,opacity .18s ease}.tc-t:hover .tc-go{transform:translate(3px,-3px);opacity:1}'+
+    '@keyframes tcEntra{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}'+
+    '.tc-row{border:1px solid rgba(255,170,70,.25);border-radius:14px;padding:.9rem 1rem;margin-top:.8rem;display:grid;gap:.5rem}'+
+    '.tc-row input{width:100%;box-sizing:border-box}.tc-row label{font-size:.78rem;opacity:.7;display:block;margin-bottom:.15rem}'+
+    '.tc-bt{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.2rem}'+
+    '@media (prefers-reduced-motion:reduce){.tc-rad i,.tc-t{animation:none}.tc-t:hover{transform:none}}';
+    document.head.appendChild(s)}
   const hero=n=>glHero({ic:'telecontrollo',bl:'Telecontrollo',kick:'Collegamenti rapidi',title:'Telecontrollo',sub:'Apri i sistemi di telecontrollo delle centrali',num:n,lab:'collegamenti'});
   $('#main').innerHTML=hero('…');
   if(modoOff){$('#main').insertAdjacentHTML('beforeend','<p class="muted">Per vedere i collegamenti serve la rete.</p>');return}
-  const r=await sb.from('link_telecontrollo').select('nome,descrizione,url,ordine').order('ordine');
+  const r=await sb.from('link_telecontrollo').select('id,nome,descrizione,url,ordine').order('ordine');
   if(corrente!=='telecontrollo')return;
   if(r.error){$('#main').insertAdjacentHTML('beforeend','<p class="late">Non riesco a leggere i collegamenti ('+esc(r.error.message)+').</p>');return}
-  const L=(r.data||[]).filter(x=>/^https:\/\//i.test(x.url||''));
-  $('#main').innerHTML=hero(String(L.length))+'<div class="card" style="margin-top:1rem"><h3 class="ch">'+ico('telecontrollo')+'Sistemi di telecontrollo</h3><div style="display:grid;gap:.7rem;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">'+
-    (L.length?L.map(x=>'<a class="btn" href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer" style="display:flex;flex-direction:column;align-items:flex-start;gap:.15rem;padding:.9rem 1.1rem"><b style="font-size:1.05rem">'+esc(x.nome)+'</b>'+(x.descrizione?'<span style="font-size:.85rem;opacity:.85">'+esc(x.descrizione)+'</span>':'')+'</a>').join(''):'<p class="muted">Nessun collegamento.</p>')+
-    '</div><p class="muted" style="font-size:12px;margin:.8rem 0 0">Si aprono in una nuova scheda. Serve l’accesso aziendale ai singoli sistemi.</p></div>';
+  const L=r.data||[],host=u=>{try{return new URL(u).hostname}catch(e){return ''}};
+  const ban='<div class="tc-ban"><div class="tc-rad"><i></i><i></i><i></i><b>'+ico('telecontrollo')+'</b></div><div><h3>'+(modifica?'Modifica i collegamenti':'Sistemi di telecontrollo')+'</h3><p>'+(modifica?'Cambia nomi, indirizzi e ordine; ricordati di premere Salva su ogni riga.':'Tocca un pulsante per aprire il sistema in una nuova scheda.')+'</p></div><button type="button" class="chip tc-md'+(modifica?' on':'')+'" id="tcMod">'+(modifica?'Fine':'Modifica')+'</button></div>';
+  if(!modifica){
+    const ok=L.filter(x=>/^https:\/\//i.test(x.url||''));
+    $('#main').innerHTML=hero(String(ok.length))+ban+(ok.length?'<div class="tc-gr">'+ok.map((x,i)=>'<a class="tc-t" href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer" style="--d:'+(i*70)+'ms"><span class="tc-ic">'+ico('telecontrollo')+'</span><span class="tc-tx"><b>'+esc(x.nome)+'</b>'+(x.descrizione?'<small>'+esc(x.descrizione)+'</small>':'')+'<em>'+esc(host(x.url))+'</em></span><span class="tc-go" aria-hidden="true">↗</span></a>').join('')+'</div>':'<p class="muted" style="margin-top:1rem">Nessun collegamento: premi Modifica per aggiungerne.</p>');
+    $('#tcMod').onclick=()=>vistaTelecontrollo(true);
+    return}
+  const riga=(x,i)=>'<div class="tc-row" data-id="'+(x?esc(x.id):'')+'"><div><label>Nome</label><input data-f="nome" maxlength="80" value="'+esc(x?x.nome:'')+'"></div><div><label>Descrizione (facoltativa)</label><input data-f="descrizione" maxlength="140" value="'+esc(x&&x.descrizione?x.descrizione:'')+'"></div><div><label>Indirizzo (deve iniziare con https://)</label><input data-f="url" inputmode="url" autocapitalize="off" autocomplete="off" value="'+esc(x?x.url:'')+'"></div><div class="tc-bt">'+(x?'<button type="button" class="chip" data-su'+(i===0?' disabled':'')+'>▲ Su</button><button type="button" class="chip" data-giu'+(i===L.length-1?' disabled':'')+'>▼ Giù</button>':'')+'<button type="button" class="chip on" data-sv>'+(x?'Salva':'Aggiungi')+'</button>'+(x?'<button type="button" class="chip" data-del>Elimina</button>':'')+'</div></div>';
+  $('#main').innerHTML=hero(String(L.length))+ban+L.map(riga).join('')+'<h3 class="ch" style="margin-top:1.2rem">Nuovo collegamento</h3>'+riga(null,0);
+  $('#tcMod').onclick=()=>vistaTelecontrollo(false);
+  const leggi=row=>{const g=f=>row.querySelector('[data-f='+f+']').value.trim();return{nome:g('nome'),descrizione:g('descrizione')||null,url:g('url')}};
+  const rinfresca=()=>vistaTelecontrollo(true);
+  document.querySelectorAll('#main .tc-row').forEach((row,i)=>{
+    const id=row.dataset.id,x=L[i];
+    row.querySelector('[data-sv]').onclick=async()=>{
+      const v=leggi(row);
+      if(!v.nome){toast('Scrivi un nome');return}
+      if(!/^https:\/\/[^\s]+$/i.test(v.url)){toast('L’indirizzo deve iniziare con https://');return}
+      const q=id?await sb.from('link_telecontrollo').update(v).eq('id',id):await sb.from('link_telecontrollo').insert(Object.assign(v,{ordine:L.reduce((m,y)=>Math.max(m,y.ordine||0),0)+1}));
+      if(q.error){toast('Non salvato: '+q.error.message);return}
+      toast(id?'Salvato':'Collegamento aggiunto');rinfresca()};
+    if(!id)return;
+    const sposta=async d=>{const j=i+d;if(j<0||j>=L.length)return;const a=L[i],b=L[j];
+      const q1=await sb.from('link_telecontrollo').update({ordine:j+1}).eq('id',a.id),q2=await sb.from('link_telecontrollo').update({ordine:i+1}).eq('id',b.id);
+      if(q1.error||q2.error){toast('Non spostato');return}rinfresca()};
+    row.querySelector('[data-su]').onclick=()=>sposta(-1);
+    row.querySelector('[data-giu]').onclick=()=>sposta(1);
+    const del=row.querySelector('[data-del]');let t=null;
+    del.onclick=async()=>{
+      if(!del.dataset.ok){del.dataset.ok='1';del.textContent='Sicuro? Tocca ancora';t=setTimeout(()=>{delete del.dataset.ok;del.textContent='Elimina'},4000);return}
+      clearTimeout(t);const q=await sb.from('link_telecontrollo').delete().eq('id',id);
+      if(q.error){toast('Non eliminato: '+q.error.message);return}toast('Collegamento eliminato');rinfresca()};
+  });
 }
 async function vistaGradi(){
   glSkin(true);
@@ -557,7 +616,7 @@ altroVista=async function(){
   await _altroVista();
   if(corrente!=='altro')return;
   const ch=document.querySelector('#main .chips');if(!ch)return;
-  ch.insertAdjacentHTML('beforeend','<span class="sep"></span><button type="button" class="chip" data-pv="qualita">'+ico('qualita')+' Qualità dei dati</button><button type="button" class="chip" data-pv="gradi">'+ico('gradi')+' Gradi giorno</button><button type="button" class="chip" data-pv="telecontrollo">'+ico('telecontrollo')+' Telecontrollo</button><button type="button" class="chip" data-pv="cal">'+ico('cal')+' Scadenze nel calendario</button>');
+  ch.insertAdjacentHTML('beforeend','<button type="button" class="chip" data-pv="memoria">'+ico('memoria')+' Memoria operativa</button><button type="button" class="chip" data-pv="registro">'+ico('registro')+' Registro modifiche</button><span class="sep"></span><button type="button" class="chip" data-pv="qualita">'+ico('qualita')+' Qualità dei dati</button><button type="button" class="chip" data-pv="gradi">'+ico('gradi')+' Gradi giorno</button><button type="button" class="chip" data-pv="cal">'+ico('cal')+' Scadenze nel calendario</button>');
   ch.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>b.dataset.pv==='cal'?calendarioLive():apri(b.dataset.pv));
 };
 const _oggiVista=oggiVista;
@@ -569,7 +628,7 @@ oggiVista=async function(){
     const n=q.count||0,home=$('#home')||$('#main');if(!home||$('#apOggi'))return r;
     const d=document.createElement('div');d.id='apOggi';d.className='chips';d.style.margin='.6rem 0';
     d.innerHTML=(n||coda.length?'<button type="button" class="chip on" data-pv="appunti">'+ico('appunti')+' Appunti da vedere <span>'+n+'</span>'+(coda.length?' · sul telefono <span>'+coda.length+'</span>':'')+'</button>':'')+
-      '<button type="button" class="chip" data-pv="qualita">'+ico('qualita')+' Qualità dei dati</button><button type="button" class="chip" data-pv="gradi">'+ico('gradi')+' Gradi giorno</button><button type="button" class="chip" data-pv="telecontrollo">'+ico('telecontrollo')+' Telecontrollo</button><button type="button" class="chip" data-pv="cal">'+ico('cal')+' Scadenze nel calendario</button>';
+      '<button type="button" class="chip" data-pv="qualita">'+ico('qualita')+' Qualità dei dati</button><button type="button" class="chip" data-pv="gradi">'+ico('gradi')+' Gradi giorno</button><button type="button" class="chip" data-pv="cal">'+ico('cal')+' Scadenze nel calendario</button>';
     home.insertBefore(d,home.firstChild);
     d.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>b.dataset.pv==='cal'?calendarioLive():apri(b.dataset.pv));
   }catch(e){}
