@@ -18,7 +18,15 @@ const giorniStag=(y,finoA)=>{const a=Date.UTC(y,9,15),b=Math.min(Date.UTC(y+1,3,
 async function carica(){let out=[],da=0;for(;;){const{data,error}=await sb.from('letture').select('id,lista,sp_id,impianto,attivita,lettura,data,chk,note,titolo').range(da,da+999);
   if(error)throw error;out=out.concat(data||[]);if(!data||data.length<1000)break;da+=1000}return out}
 
-function elabora(rows){
+const GG_BASE=20,GG_CONV=2404;
+async function pagina(tab,sel){let out=[],da=0;for(;;){const{data,error}=await sb.from(tab).select(sel).range(da,da+999);if(error)throw error;out=out.concat(data||[]);if(!data||data.length<1000)break;da+=1000}return out}
+async function caricaGG(){const m={};
+  try{(await pagina('gradi_giorno_storico','giorno,gg')).forEach(x=>{m[x.giorno]=Number(x.gg)})}catch(e){}
+  try{(await pagina('gradi_giorno','giorno,t_media,misure')).forEach(x=>{if(x.misure>=100&&x.t_media!=null)m[x.giorno]=Math.max(0,GG_BASE-Number(x.t_media))})}catch(e){}
+  try{const c=JSON.parse(localStorage.getItem('gc_gg_v2')||'{}');Object.keys(c.d||{}).forEach(g=>{const x=c.d[g];if(m[g]==null&&x&&x[1]>=100)m[g]=Math.max(0,GG_BASE-x[0])})}catch(e){}
+  return m}
+
+function elabora(rows,GGD){
   const an={guasto:[],vuote:[],senzaData:[],calo:[],dupl:[],prova:[],anom:[],salto:[]},serie={};
   rows.forEach(r=>{
     const imp=String(r.impianto||'').trim(),lab=r.lista+' · '+(imp||'(senza impianto)')+' · '+contLab(r.attivita);
@@ -43,7 +51,7 @@ function elabora(rows){
      while(ch&&pul.length>2){ch=false;
       for(let i=1;i<pul.length-1;i++){const p=pul[i-1],c=pul[i],n=pul[i+1];
         if((c.v>n.v&&n.v>=p.v)||(c.v<p.v&&n.v>=p.v)){an.anom.push({lab:lb,d:c.d,v:c.v,n:'fuori sequenza tra '+fN(p.v,2)+' e '+fN(n.v,2)+': lettura scartata'});pul.splice(i,1);ch=true;break}}}}
-    s.pts=pul;s.cons={};s.cov={};s.fuori=0;s.int=[];
+    s.pts=pul;s.cons={};s.cov={};s.ggc={};s.ggd={};s.fuori=0;s.int=[];
     const rt=[];for(let i=1;i<pul.length;i++){const g0=Math.round((pul[i].t-pul[i-1].t)/DAY),d0=pul[i].v-pul[i-1].v;if(g0>0&&d0>0)rt.push(d0/g0)}
     rt.sort((x,y)=>x-y);const M=rt.length>=4?rt[Math.floor(rt.length/2)]:0,thr=M>0?15*M:0;
     for(let i=1;i<pul.length;i++){
@@ -56,7 +64,7 @@ function elabora(rows){
       if(st!=='ok'||g<=0)continue;
       const r=dv/g;
       for(let t=a.t+DAY;t<=b.t;t+=DAY){const y=chiaveStag(t);if(y==null){s.fuori+=r;continue}
-        s.cons[y]=(s.cons[y]||0)+r;s.cov[y]=(s.cov[y]||0)+1}
+        s.cons[y]=(s.cons[y]||0)+r;s.cov[y]=(s.cov[y]||0)+1;const gg=GGD(new Date(t).toISOString().slice(0,10));if(gg!=null){s.ggc[y]=(s.ggc[y]||0)+gg;s.ggd[y]=(s.ggd[y]||0)+1}}
     }
     s.ult=pul.length?pul[pul.length-1].d:null;
   });
@@ -67,14 +75,16 @@ window.GCV.letture=async function(){
   glSkin(true);
   $('#main').innerHTML=glHero({ic:'letture',bl:'Letture',kick:'Contatori e stagioni termiche',title:'Letture e consumi',sub:'Lettura dei dati in corso…',num:'…',lab:'contatori'});
   if(modoOff){$('#main').insertAdjacentHTML('beforeend','<p class="muted">Servono i dati in rete.</p>');return}
-  let rows;try{rows=await carica()}catch(e){$('#main').insertAdjacentHTML('beforeend','<p class="late">Non riesco a leggere le letture ('+esc(e.message||String(e))+').</p>');return}
+  let rows,GGM={};try{rows=await carica();GGM=await caricaGG()}catch(e){$('#main').insertAdjacentHTML('beforeend','<p class="late">Non riesco a leggere le letture ('+esc(e.message||String(e))+').</p>');return}
   if(corrente!=='letture')return;
-  const{S,an}=elabora(rows),oggiT=T(oggi()),annoCorr=(()=>{const c=chiaveStag(oggiT);return c==null?new Date(oggiT).getUTCFullYear()-(new Date(oggiT).getUTCMonth()<6?1:0):c})();
+  const{S,an}=elabora(rows,g=>GGM[g]==null?null:GGM[g]),oggiT=T(oggi()),annoCorr=(()=>{const c=chiaveStag(oggiT);return c==null?new Date(oggiT).getUTCFullYear()-(new Date(oggiT).getUTCMonth()<6?1:0):c})();
   const tutteY=new Set();S.forEach(s=>Object.keys(s.cons).forEach(y=>tutteY.add(+y)));
   const anni=[];for(let y=Math.min(...tutteY,annoCorr);y<=annoCorr;y++)anni.push(y);
+  const GGS={};Object.keys(GGM).forEach(g=>{const y=chiaveStag(T(g));if(y==null)return;const o=GGS[y]=GGS[y]||{gg:0,n:0};o.gg+=GGM[g];o.n++});
+  const nz=(s,y)=>{const c=s.cons[y],gc=s.ggc[y];if(!(c>0)||!(gc>0)||(s.ggd[y]||0)<0.9*(s.cov[y]||1))return null;return{spec:c/gc,norm:c/gc*GG_CONV}};
   const pesa=(s,y)=>{const att=giorniStag(y,oggiT);return att?Math.min(1,(s.cov[y]||0)/att):0};
   const ultimaGlobale=S.reduce((m,s)=>s.ult>m?s.ult:m,'');
-  let st={lotto:'',y:null,q:'',ap:{}};
+  let st={lotto:'',y:null,q:'',ap:{},m:'s'};
   const haDati=y=>S.some(s=>s.cons[y]>0);
   st.y=anni.slice().reverse().find(y=>giorniStag(y,oggiT)>=170&&haDati(y))||annoCorr;
 
@@ -92,13 +102,14 @@ window.GCV.letture=async function(){
   '.lc-t td{padding:.4rem .5rem;border-bottom:1px solid var(--bd);vertical-align:top}.lc-t .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.lc-t tr.lc-r{cursor:pointer}.lc-t tr.lc-r:hover td{background:rgba(255,170,70,.08)}'+
   '.lc-t .sm{font-size:11px;opacity:.7;display:block}.lc-dt td{background:rgba(0,0,0,.18);padding:.6rem .8rem}.lc-dt table{width:100%;font-size:12px}.lc-dt td,.lc-dt th{padding:.2rem .4rem;border:0}'+
   '.lc-w{overflow:auto}.lc-q{width:100%;max-width:320px;box-sizing:border-box}.lc-pill{display:inline-block;font-size:10px;padding:0 .4rem;border-radius:8px;border:1px solid var(--bd);margin-left:.3rem;opacity:.85}'+
-  '.lc-an summary{cursor:pointer;padding:.35rem 0}.lc-an .lst{max-height:240px;overflow:auto;margin:.3rem 0}';
+  '.lc-an summary{cursor:pointer;padding:.35rem 0}.lc-an .lst{max-height:240px;overflow:auto;margin:.3rem 0}.lc-two{display:flex;gap:1.2rem;flex-wrap:wrap}.lc-l{font-size:11px;opacity:.7;text-transform:uppercase;letter-spacing:.05em}.lc-nz{color:#7fd6e8}';
 
-  function sommaGruppo(s_,y){ // consumo della stagione y per le serie s_, e confronto omogeneo con y-1
-    let tot=0,n=0,cp=0,a=0,b=0,nc=0;
+  function sommaGruppo(s_,y){ // consumo secco e normalizzato della stagione y, con confronto omogeneo su y-1
+    let tot=0,n=0,cp=0,a=0,b=0,nc=0,nt=0,nn=0,na=0,nb=0,ncn=0;
     s_.forEach(s=>{const c=s.cons[y];if(c>0){tot+=c;n++;cp+=pesa(s,y)}
-      const c0=s.cons[y-1];if(c>0&&c0>0&&pesa(s,y)>=.8&&pesa(s,y-1)>=.8){a+=c;b+=c0;nc++}});
-    return{tot,n,cp:n?cp/n:0,d:nc?(a-b)/b:null,nc}}
+      const c0=s.cons[y-1];if(c>0&&c0>0&&pesa(s,y)>=.8&&pesa(s,y-1)>=.8){a+=c;b+=c0;nc++}
+      const z=nz(s,y);if(z){nt+=z.norm;nn++;const z0=nz(s,y-1);if(z0&&pesa(s,y)>=.5&&pesa(s,y-1)>=.5){na+=z.norm;nb+=z0.norm;ncn++}}});
+    return{tot,n,cp:n?cp/n:0,d:nc?(a-b)/b:null,nc,nt,nn,dn:ncn?(na-nb)/nb:null,ncn}}
 
   function disegna(){
     const Sf=S.filter(s=>(!st.lotto||s.lista===st.lotto));
@@ -106,23 +117,29 @@ window.GCV.letture=async function(){
     const chip=(a,v,l,on)=>'<button type="button" class="chip'+(on?' on':'')+'" data-'+a+'="'+v+'">'+l+'</button>';
     let h='<div class="lc-ch">'+chip('lt','',"Tutti",!st.lotto)+LIST.map(l=>chip('lt',l,NOMI[l],st.lotto===l)).join('')+'</div>';
     h+='<div class="lc-ch">'+anni.slice().reverse().map(y=>chip('y',y,sLab(y)+(y===annoCorr?' · in corso':''),st.y===y)).join('')+'</div>';
+    h+='<div class="lc-ch">'+chip('m','s','Grafico: consumi secchi',st.m!=='n')+chip('m','n','Grafico: normalizzati ai GG',st.m==='n')+'</div>';
+    const gs=GGS[st.y];h+='<p class="muted" style="margin:.2rem 0 .6rem">Gradi giorno stagione '+sLab(st.y)+': '+(gs?fN(gs.gg)+' su '+fN(GG_CONV)+' convenzionali di Milano ('+gs.n+' giorni con dato)':'non disponibili')+'. Normalizzato = consumo per grado giorno × '+fN(GG_CONV)+'.</p>';
     // schede riassuntive
-    h+='<div class="lc-k">'+gruppi.map(g=>{const r=sommaGruppo(g.s,st.y);
-      const dl=r.d==null?'':'<span class="'+(r.d>0?'lc-up':'lc-dn')+'">'+(r.d>0?'+':'')+fN(r.d*100,1)+'%</span> rispetto a '+sLab(st.y-1)+' ('+r.nc+' contatori con copertura ≥80% in entrambe)';
-      return '<div class="card"><h4>'+NOMI[g.l]+' · '+(g.u==='Smc'?'gas (Smc)':'calore (MWh)')+'</h4><div class="lc-big">'+fN(r.tot,g.u==='MWh'?1:0)+'<small>'+g.u+'</small></div>'+
-      '<div class="lc-s">'+r.n+' contatori con consumo · copertura media '+fN(r.cp*100)+'%</div>'+(dl?'<div class="lc-s">'+dl+'</div>':'')+
-      '<div class="lc-bars">'+(()=>{const v=anni.map(y=>({y,r:sommaGruppo(g.s,y)}));const mx=Math.max(1,...v.map(x=>x.r.tot));return v.map(x=>'<div class="lc-b" title="'+sLab(x.y)+': '+fN(x.r.tot,g.u==='MWh'?1:0)+' '+g.u+' · copertura '+fN(x.r.cp*100)+'%"><em>'+(x.r.tot?fN(x.r.tot/(g.u==='MWh'?1:1000),g.u==='MWh'?0:0)+(g.u==='MWh'?'':'k'):'')+'</em><i class="'+(x.r.cp<.7?'pz ':'')+(x.y===st.y?'sel':'')+'" style="height:'+Math.round(x.r.tot/mx*90)+'px"></i><span>'+String(x.y).slice(2)+'/'+String(x.y+1).slice(2)+'</span></div>').join('')})()+'</div>'+
+    h+='<div class="lc-k">'+gruppi.map(g=>{const r=sommaGruppo(g.s,st.y),dc=g.u==='MWh'?1:0;
+      const dv=(x,txt)=>x==null?'':'<div class="lc-s"><span class="'+(x>0?'lc-up':'lc-dn')+'">'+(x>0?'+':'')+fN(x*100,1)+'%</span> '+txt+'</div>';
+      return '<div class="card"><h4>'+NOMI[g.l]+' \u00b7 '+(g.u==='Smc'?'gas (Smc)':'calore (MWh)')+'</h4>'+
+      '<div class="lc-two"><div><div class="lc-l">Secco</div><div class="lc-big">'+fN(r.tot,dc)+'<small>'+g.u+'</small></div></div>'+
+      '<div><div class="lc-l">Normalizzato ai GG</div><div class="lc-big lc-nz">'+(r.nn?fN(r.nt,dc):'\u2013')+'<small>'+g.u+'</small></div></div></div>'+
+      '<div class="lc-s">'+r.n+' contatori \u00b7 copertura letture '+fN(r.cp*100)+'%'+(r.nn?' \u00b7 '+fN(r.nt/GG_CONV,dc?2:1)+' '+g.u+' per GG':'')+'</div>'+
+      dv(r.d,'secco rispetto a '+sLab(st.y-1)+' ('+r.nc+' contatori con copertura \u226580%)')+
+      dv(r.dn,'normalizzato ai GG rispetto a '+sLab(st.y-1)+' ('+r.ncn+' contatori)')+
+      '<div class="lc-bars">'+(()=>{const v=anni.map(y=>({y,r:sommaGruppo(g.s,y)})),val=x=>st.m==='n'?x.r.nt:x.r.tot;const mx=Math.max(1,...v.map(val));return v.map(x=>{const q=val(x);return '<div class="lc-b" title="'+sLab(x.y)+': secco '+fN(x.r.tot,dc)+' \u00b7 normalizzato '+(x.r.nn?fN(x.r.nt,dc):'\u2013')+' '+g.u+' \u00b7 copertura '+fN(x.r.cp*100)+'%"><em>'+(q?fN(q/(dc?1:1000),0)+(dc?'':'k'):'')+'</em><i class="'+(x.r.cp<.7?'pz ':'')+(x.y===st.y?'sel':'')+'" style="height:'+Math.round(q/mx*90)+'px"></i><span>'+String(x.y).slice(2)+'/'+String(x.y+1).slice(2)+'</span></div>'}).join('')})()+'</div>'+
       '<div class="lc-s">Barre chiare: stagione con copertura delle letture sotto il 70%.</div></div>'}).join('')+'</div>';
     // tabella
     const q=st.q.toLowerCase();
     const R=Sf.filter(s=>(s.cons[st.y]>0||s.cov[st.y]>0)&&(!q||(s.imp+' '+s.lab).toLowerCase().includes(q))).sort((a,b)=>(b.cons[st.y]||0)-(a.cons[st.y]||0));
     h+='<div class="card"><h3 style="margin-top:0">Consumi per impianto · stagione '+sLab(st.y)+' <span class="muted">('+R.length+')</span></h3>'+
-      '<p class="muted" style="margin:.2rem 0 .6rem">Ogni intervallo tra due letture è ripartito per giorno; contano solo i giorni dal 15/10 al 15/04. Letture «GUASTO», cali e sostituzioni sono escluse dal calcolo.</p>'+
-      '<input type="search" class="lc-q" id="lcQ" placeholder="Cerca impianto…" value="'+esc(st.q)+'"><div class="lc-w"><table class="lc-t"><thead><tr><th>Impianto</th><th>Contatore</th><th class="n">Consumo</th><th class="n">'+sLab(st.y-1)+'</th><th class="n">Var.</th><th class="n">Copertura</th><th class="n">Ultima lettura</th></tr></thead><tbody>'+
-      R.map(s=>{const c=s.cons[st.y]||0,c0=s.cons[st.y-1]||0,p=pesa(s,st.y),p0=pesa(s,st.y-1),ok=c>0&&c0>0&&p>=.8&&p0>=.8,v=ok?(c-c0)/c0:null;
-        return '<tr class="lc-r" data-k="'+esc(s.k)+'"><td><b>'+esc(s.imp)+'</b><span class="sm">'+NOMI[s.lista]+'</span></td><td>'+esc(s.lab)+'</td><td class="n">'+fN(c,s.u==='MWh'?1:0)+' '+s.u+'</td><td class="n">'+(c0>0?fN(c0,s.u==='MWh'?1:0):'–')+'</td><td class="n">'+(v==null?'–':'<span class="'+(v>0?'lc-up':'lc-dn')+'">'+(v>0?'+':'')+fN(v*100,1)+'%</span>')+'</td><td class="n">'+fN(p*100)+'%'+(p<.7?'<span class="lc-pill">parziale</span>':'')+'</td><td class="n">'+fd(s.ult)+'</td></tr>'+
-        (st.ap[s.k]?'<tr class="lc-dt"><td colspan="7">'+dettaglio(s)+'</td></tr>':'')}).join('')+
-      (R.length?'':'<tr><td colspan="7" class="muted">Nessun consumo calcolabile per questa stagione e questo filtro.</td></tr>')+'</tbody></table></div></div>';
+      '<p class="muted" style="margin:.2rem 0 .6rem">Ogni intervallo tra due letture è ripartito per giorno; contano solo i giorni dal 15/10 al 15/04. Letture «GUASTO», cali e sostituzioni sono escluse dal calcolo. «Per GG» è il consumo diviso per i gradi giorno dei soli giorni coperti dalle letture; «Normalizzato» lo riporta ai '+fN(GG_CONV)+' GG convenzionali di Milano, così le stagioni si confrontano a parità di freddo.</p>'+
+      '<input type="search" class="lc-q" id="lcQ" placeholder="Cerca impianto…" value="'+esc(st.q)+'"><div class="lc-w"><table class="lc-t"><thead><tr><th>Impianto</th><th>Contatore</th><th class="n">Secco</th><th class="n">Per GG</th><th class="n">Normalizzato</th><th class="n">Var. secca</th><th class="n">Var. norm.</th><th class="n">Copertura</th><th class="n">Ultima lettura</th></tr></thead><tbody>'+
+      R.map(s=>{const c=s.cons[st.y]||0,c0=s.cons[st.y-1]||0,p=pesa(s,st.y),p0=pesa(s,st.y-1),ok=c>0&&c0>0&&p>=.8&&p0>=.8,v=ok?(c-c0)/c0:null,dd=s.u==='MWh'?1:0,z=nz(s,st.y),z0=nz(s,st.y-1),vn=z&&z0&&p>=.5&&p0>=.5?(z.norm-z0.norm)/z0.norm:null,vf=x=>x==null?'\u2013':'<span class="'+(x>0?'lc-up':'lc-dn')+'">'+(x>0?'+':'')+fN(x*100,1)+'%</span>';
+        return '<tr class="lc-r" data-k="'+esc(s.k)+'"><td><b>'+esc(s.imp)+'</b><span class="sm">'+NOMI[s.lista]+'</span></td><td>'+esc(s.lab)+'</td><td class="n">'+fN(c,dd)+' '+s.u+'</td><td class="n">'+(z?fN(z.spec,dd?3:1):'\u2013')+'</td><td class="n">'+(z?fN(z.norm,dd)+' '+s.u:'\u2013')+'</td><td class="n">'+vf(v)+'</td><td class="n">'+vf(vn)+'</td><td class="n">'+fN(p*100)+'%'+(p<.7?'<span class="lc-pill">parziale</span>':'')+'</td><td class="n">'+fd(s.ult)+'</td></tr>'+
+        (st.ap[s.k]?'<tr class="lc-dt"><td colspan="9">'+dettaglio(s)+'</td></tr>':'')}).join('')+
+      (R.length?'':'<tr><td colspan="9" class="muted">Nessun consumo calcolabile per questa stagione e questo filtro.</td></tr>')+'</tbody></table></div></div>';
     // da leggere
     const soglia=T((annoCorr)+'-09-15');
     const mancanti=Sf.filter(s=>T(s.ult)<soglia).sort((a,b)=>a.ult.localeCompare(b.ult));
@@ -137,6 +154,7 @@ window.GCV.letture=async function(){
     const box=document.getElementById('lcBody');box.innerHTML=h;
     box.querySelectorAll('[data-lt]').forEach(b=>b.onclick=()=>{st.lotto=b.dataset.lt;disegna()});
     box.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>{st.y=+b.dataset.y;disegna()});
+    box.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{st.m=b.dataset.m;disegna()});
     box.querySelectorAll('tr.lc-r').forEach(r=>r.onclick=()=>{const k=r.dataset.k;st.ap[k]=!st.ap[k];disegna()});
     const qi=document.getElementById('lcQ');if(qi)qi.oninput=()=>{st.q=qi.value;const p=qi.selectionStart;disegna();const n=document.getElementById('lcQ');n.focus();n.setSelectionRange(p,p)};
   }
