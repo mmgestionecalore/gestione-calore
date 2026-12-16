@@ -1920,7 +1920,7 @@ const HUB={
  l1:{nome:'Lotto 1',tit:'Gestione calore · Lotto 1',sub:'Gara 63/2022 · Consorzio Innova',tipo:'gc',lotto:'LOTTO 1',re:/lotto 1(?!\d)|innova/i,ente:/innova/i},
  l2:{nome:'Lotto 2',tit:'Gestione calore · Lotto 2',sub:'Gara 63/2022 · Renovit Public Solutions',tipo:'gc',lotto:'LOTTO 2',re:/lotto 2(?!\d)|renovit/i,ente:/renovit/i},
  tlr:{nome:'Teleriscaldamento',tit:'Teleriscaldamento (TLR)',sub:'Contratto quadro · A2A Calore e Servizi',tipo:'tlr',lotto:'LOTTO TLR',re:RE_T,ente:/a2a/i},
- leg:{nome:'Legionella',tit:'Legionella',sub:'Servizio ponte Rentokil · gara 108/2025 (RTI Bioh-MBT)',tipo:'leg',lotto:null,re:RE_L,ente:/rentokil|bioh|mbt|molecular/i}
+ leg:{nome:'Legionella',tit:'Legionella',sub:'Gara 108/2025 (RTI Bioh-MBT, contratto firmato il 15/12/2026) · servizio ponte Rentokil fino al 07/01/2027',tipo:'leg',lotto:null,re:RE_L,ente:/rentokil|bioh|mbt|molecular/i}
 };
 let hubSel='l1';try{hubSel=localStorage.getItem('hub')||'l1'}catch(e){}
 async function caricaHubTesti(){
@@ -1932,7 +1932,9 @@ async function caricaHubTesti(){
   HUB_TESTI=T;return T;
 }
 const HUB_ND='<li class="muted">Non disponibile al momento: ricarica la pagina.</li>';
-const hubRuoli=(T,tipo)=>{const a=T&&T[tipo]&&T[tipo].ruoli;return a&&a.length?a.map(x=>'<li><b>'+esc(x.etichetta||'')+'</b>'+(x.nota?esc(' ('+x.nota+')'):'')+': '+esc(x.testo)+'</li>').join(''):HUB_ND};
+const HUB_FIX=[['Andrea Lampignani (proposto per la gara 108/2025)','Andrea Lampignani (nominato nella lettera di aggiudicazione del 02/10/2026)'],['Paolo Viesti (da verificare per il servizio ponte)','Paolo Viesti (RUP in fase esecutiva della gara 108/2025; da verificare per il servizio ponte)']];
+const hubFix=t=>HUB_FIX.reduce((q,p)=>q===p[0]?p[1]:q,t);
+const hubRuoli=(T,tipo)=>{const a=T&&T[tipo]&&T[tipo].ruoli;return a&&a.length?a.map(x=>'<li><b>'+esc(x.etichetta||'')+'</b>'+(x.nota?esc(' ('+x.nota+')'):'')+': '+esc(hubFix(x.testo))+'</li>').join(''):HUB_ND};
 const hubRegole=(T,tipo)=>{const a=T&&T[tipo]&&T[tipo].regole;return a&&a.length?a.map(x=>'<li>'+esc(x.testo)+'</li>').join(''):HUB_ND};
 async function hubVista(){
   const h=HUB[hubSel]||HUB.l1,t=oggi(),reg={};
