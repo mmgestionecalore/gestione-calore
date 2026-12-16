@@ -43,7 +43,16 @@ var c=C[key];
 if(c&&Date.now()-c.t<60000){box.innerHTML=c.h;legaVai(box);return}
 fn(box).then(function(){C[key]={t:Date.now(),h:box.innerHTML}}).catch(function(){box.innerHTML='<p class="muted">Non riesco a leggere i dati.</p>'});
 }
-function legaVai(box){var b=box.querySelector('#p8gol');if(b)b.onclick=function(){if(typeof apri==='function')apri('letture')}}
+function legaVai(box){
+var b=box.querySelector('#p8gol');if(b)b.onclick=function(){if(typeof apri==='function')apri('letture')};
+box.onclick=async function(ev){
+var t=ev.target.closest('button[data-k]');if(!t)return;
+t.disabled=true;
+var k=t.dataset.k,r=t.dataset.a==='r'?await sb.from('letture_controllate').delete().eq('chiave',k):await sb.from('letture_controllate').upsert({chiave:k,stato:'controllata',aggiornato_il:new Date().toISOString()});
+if(r.error){toastP('Non riesco a salvare');t.disabled=false;return}
+delete C.l;riempi(box,'l',lettureCard);
+};
+}
 async function scadCard(box){
 var og=OGGI(),lim=addG(og,30);
 var s=await PAG('scadenze','id,titolo,data,fatto'),a=await PAG('attivita','id,titolo,stato,scadenza'),it=[];
@@ -57,6 +66,7 @@ box.innerHTML='<h3 class="ch">Da non perdere · prossimi 30 giorni <span class="
 }
 async function lettureCard(box){
 var rows=await PAG('letture','id,lista,sp_id,impianto,attivita,lettura,data,chk,note,creato');
+var ctl={};try{(await PAG('letture_controllate','chiave,stato')).forEach(function(r){ctl[r.chiave]=1})}catch(e){}
 var og=OGGI(),dal=addG(og,-45),dalC=addG(og,-14),ser={},out=[];
 rows.forEach(function(r){var k=r.lista+'|'+r.impianto+'|'+r.attivita;(ser[k]=ser[k]||[]).push(r)});
 Object.keys(ser).forEach(function(k){
@@ -74,14 +84,16 @@ else if(p&&Number(r.lettura)===Number(p.lettura))m.push('uguale alla lettura del
 if(a.some(function(o,x){return x!==i&&String(o.data).slice(0,10)===dd}))m.push('doppione nello stesso giorno');
 var g=m.length;
 if(r.note)m.push('nota: '+r.note);
-if(m.length)out.push({lab:(NOMI[r.lista]||r.lista)+' · '+r.impianto+' · '+(/CH4/i.test(r.attivita)?'gas':'calore'),d:dd,v:r.lettura,m:m,g:g?1:0});
+if(m.length)out.push({lab:(NOMI[r.lista]||r.lista)+' · '+r.impianto+' · '+(/CH4/i.test(r.attivita)?'gas':'calore'),d:dd,v:r.lettura,m:m,g:g?1:0,k:r.lista+':'+r.sp_id+':'+r.lettura});
 });
 });
 out.sort(function(x,y){return (y.g-x.g)||y.d.localeCompare(x.d)});
-var gr=out.filter(function(x){return x.g}).length;
-var row=function(x){return '<li><span class="p8-d">'+FD(x.d)+'</span><span><b>'+E(x.lab)+'</b>'+(x.v!=null?' · '+fN(x.v):'')+'<br><span class="muted">'+E(x.m.join(' · '))+'</span></span></li>'};
-box.innerHTML='<h3 class="ch">Letture da verificare <span class="muted">('+out.length+')</span></h3>'+
-(out.length?'<p class="muted" style="margin:.2rem 0">Letture degli ultimi 45 giorni o inserite da meno di 14 giorni: '+gr+' con possibili errori, '+(out.length-gr)+' solo con una nota.</p><ul class="p8-l">'+out.slice(0,6).map(row).join('')+'</ul>'+(out.length>6?'<details><summary>Mostra tutte ('+out.length+')</summary><ul class="p8-l">'+out.slice(6).map(row).join('')+'</ul></details>':''):'<p class="muted">Nessuna anomalia nelle letture recenti.</p>')+
+var vis=out.filter(function(x){return !ctl[x.k]}),fatte=out.filter(function(x){return ctl[x.k]});
+var gr=vis.filter(function(x){return x.g}).length;
+var row=function(x,rip){return '<li><span class="p8-d">'+FD(x.d)+'</span><span style="flex:1"><b>'+E(x.lab)+'</b>'+(x.v!=null?' · '+fN(x.v):'')+'<br><span class="muted">'+E(x.m.join(' · '))+'</span></span><button type="button" class="ghost mini" data-k="'+E(x.k)+'"'+(rip?' data-a="r"':'')+'>'+(rip?'Ripristina':'Controllata')+'</button></li>'};
+box.innerHTML='<h3 class="ch">Letture da verificare <span class="muted">('+vis.length+')</span></h3>'+
+(vis.length?'<p class="muted" style="margin:.2rem 0">Letture degli ultimi 45 giorni o inserite da meno di 14 giorni: '+gr+' con possibili errori, '+(vis.length-gr)+' solo con una nota. Premi «Controllata» quando hai verificato o corretto la lettura.</p><ul class="p8-l">'+vis.slice(0,6).map(function(x){return row(x,0)}).join('')+'</ul>'+(vis.length>6?'<details><summary>Mostra tutte ('+vis.length+')</summary><ul class="p8-l">'+vis.slice(6).map(function(x){return row(x,0)}).join('')+'</ul></details>':''):'<p class="muted">Nessuna anomalia da verificare.</p>')+
+(fatte.length?'<details><summary>Già controllate ('+fatte.length+')</summary><ul class="p8-l">'+fatte.map(function(x){return row(x,1)}).join('')+'</ul></details>':'')+
 '<p class="muted"><button type="button" class="ghost mini" id="p8gol">Apri Letture e consumi</button></p>';
 legaVai(box);
 }
@@ -172,8 +184,123 @@ var altri=cards.filter(function(c){return c!==dv&&c!==kh&&/ruoli e contatti|sche
 if(altri.length)modifica(altri);
 }
 
+/* ---------- Letture: importazione da file ---------- */
+var p2=function(n){return ('0'+n).slice(-2)};
+var nrm=function(s){return String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim()};
+function xl(cb){if(window.XLSX)return cb();var s=document.createElement('script');s.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';s.onload=function(){cb()};s.onerror=function(){cb('err')};document.head.appendChild(s)}
+function csvRighe(t){
+var l0=t.split('\n')[0],d=(l0.split(';').length>l0.split(',').length)?';':',';
+var out=[],r=[],c='',q=false;
+for(var i=0;i<t.length;i++){var ch=t[i];
+if(q){if(ch==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}
+else if(ch==='"')q=true;
+else if(ch===d){r.push(c);c=''}
+else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;r.push(c);c='';out.push(r);r=[]}
+else c+=ch}
+if(c!==''||r.length){r.push(c);out.push(r)}
+return out}
+function nNum(v){if(v==null||v==='')return null;if(typeof v==='number')return v;var s=String(v).trim().replace(/\s/g,'');if(!s)return null;if(s.indexOf(',')>=0)s=s.replace(/\./g,'').replace(',','.');var n=parseFloat(s);return isNaN(n)?null:n}
+function nData(v){
+if(v==null||v==='')return null;var d;
+if(v instanceof Date){d=new Date(v.getTime()+12*36e5);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
+if(typeof v==='number'){d=new Date(Date.UTC(1899,11,30)+Math.floor(v)*864e5);return d.getUTCFullYear()+'-'+p2(d.getUTCMonth()+1)+'-'+p2(d.getUTCDate())}
+var s=String(v).trim(),m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);
+if(m)return m[3]+'-'+p2(m[2])+'-'+p2(m[1]);
+m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[1]+'-'+m[2]+'-'+m[3]:null}
+async function leggiFile(f){
+var nome=f.name.toLowerCase(),aoa;
+if(/\.(csv|txt)$/.test(nome)){aoa=csvRighe((await f.text()).replace(/^﻿/,''))}
+else{
+await new Promise(function(res,rej){xl(function(e){e?rej(new Error('Non riesco a caricare il lettore Excel')):res()})});
+var wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
+aoa=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:null});
+}
+var hi=-1;
+for(var i=0;i<Math.min(aoa.length,15);i++){if(aoa[i]&&aoa[i].some(function(c){return /^lettura/.test(nrm(c))})){hi=i;break}}
+if(hi<0)throw new Error('Non trovo la colonna «Lettura» nel file');
+var H=aoa[hi].map(nrm),col=function(re){for(var j=0;j<H.length;j++)if(re.test(H[j]))return j;return -1};
+var ix={imp:col(/^impianto/),att:col(/^attivit/),val:col(/^lettura/),dat:col(/^data/),chk:col(/^(check|controllo)/),note:col(/^note/),id:col(/^id$/)};
+if(ix.imp<0||ix.att<0||ix.val<0||ix.dat<0)throw new Error('Servono le colonne Impianto, Attività, Lettura e Data');
+var cel=function(x,j){return j>=0&&x[j]!=null&&x[j]!==''?String(x[j]).trim():null};
+var out=[];
+for(var r=hi+1;r<aoa.length;r++){var x=aoa[r];
+if(!x||!x.some(function(c){return c!=null&&c!==''}))continue;
+out.push({imp:cel(x,ix.imp)||'',att:cel(x,ix.att),val:nNum(x[ix.val]),dat:nData(x[ix.dat]),chk:cel(x,ix.chk),note:cel(x,ix.note),id:ix.id>=0?parseInt(x[ix.id],10):NaN});
+}
+return out}
+var PR=null;
+async function anteprima(f){
+var res=document.getElementById('p8res');if(!f)return;
+res.textContent='Leggo il file…';
+try{
+var lis=document.getElementById('p8lis').value,righe=await leggiFile(f);
+var ex=await PAG('letture','lista,sp_id,impianto,attivita,lettura,data');
+var chiave=function(i,a,d,v){return [String(i||'').trim().toUpperCase(),a||'',d||'',v==null?'x':Number(v).toFixed(3)].join('|')};
+var gia={},usati={},maxS=899999;
+ex.filter(function(r){return r.lista===lis}).forEach(function(r){gia[chiave(r.impianto,r.attivita,String(r.data||'').slice(0,10),r.lettura)]=1;usati[r.sp_id]=1;if(r.sp_id>maxS)maxS=r.sp_id});
+var nuove=[],presenti=0,scartate=0;
+righe.forEach(function(x){
+if(!x.imp||!x.dat){scartate++;return}
+var k=chiave(x.imp,x.att,x.dat,x.val);
+if(gia[k]){presenti++;return}
+gia[k]=1;
+if(!isNaN(x.id)&&!usati[x.id]){x.sp=x.id;usati[x.id]=1}else{x.sp=++maxS}
+nuove.push(x)});
+PR={lis:lis,nuove:nuove};
+var ds=nuove.map(function(x){return x.dat}).sort();
+res.innerHTML='<p>'+righe.length+' righe nel file: <b>'+nuove.length+' nuove</b>, '+presenti+' già presenti, '+scartate+' scartate (senza impianto o data).'+(nuove.length?' Date da '+FD(ds[0])+' a '+FD(ds[ds.length-1])+'.':'')+'</p>'+
+(nuove.length?'<ul class="p8-l">'+nuove.slice(0,6).map(function(x){return '<li><span class="p8-d">'+FD(x.dat)+'</span><span>'+E(x.imp)+' · '+(x.val==null?'(vuota)':fN(x.val))+(x.note?' · '+E(x.note):'')+'</span></li>'}).join('')+'</ul><p><button type="button" class="ghost mini" id="p8go">Importa '+nuove.length+' righe</button></p>':'');
+var go=document.getElementById('p8go');
+if(go)go.onclick=async function(){
+go.disabled=true;
+var now=new Date().toISOString(),rows=PR.nuove.map(function(x){return{lista:PR.lis,sp_id:x.sp,impianto:x.imp,attivita:x.att,lettura:x.val,data:x.dat,chk:x.chk,note:x.note,titolo:PR.lis,autore:'Importato da file',creato:now}});
+for(var i=0;i<rows.length;i+=200){
+var r=await sb.from('letture').insert(rows.slice(i,i+200));
+if(r.error){res.textContent='Errore: '+r.error.message+' (righe già inserite prima dell’errore: '+i+')';return}
+}
+delete C.l;toastP(rows.length+' letture aggiunte');
+res.textContent='Fatto: '+rows.length+' letture aggiunte.';
+if(typeof apri==='function')setTimeout(function(){apri('letture')},900);
+};
+}catch(e){res.textContent='Non riesco a leggere il file: '+(e&&e.message||e)}
+}
+function lettPasso(){
+var lb=document.getElementById('lcBody');
+if(!lb||document.getElementById('p8imp'))return;
+var c=document.createElement('div');c.className='card';c.id='p8imp';
+c.innerHTML='<h3 class="ch">Importa letture da file</h3><p class="muted" style="margin:.2rem 0 .5rem">Da SharePoint apri la lista delle letture e scegli Esporta, poi Esporta in CSV; carica qui il file. Vengono aggiunte solo le righe che non ci sono già, dopo la tua conferma.</p><div class="p8-chips"><select id="p8lis"><option value="L1">Lotto 1</option><option value="L2">Lotto 2</option><option value="TLR">Teleriscaldamento</option></select><input type="file" id="p8file" accept=".csv,.txt,.xlsx,.xls"></div><div id="p8res"></div>';
+lb.parentNode.insertBefore(c,lb);
+document.getElementById('p8file').onchange=function(){anteprima(this.files[0])};
+}
+
+/* ---------- Hub: stabili filtrabili e ordinabili ---------- */
+function stabPasso(){
+var c=[].slice.call(document.querySelectorAll('#main > div.card')).filter(function(x){var h=x.querySelector('h3');return h&&/stabili e campionamenti/i.test(h.textContent)})[0];
+if(!c||c.dataset.p8s)return;
+var t=c.querySelector('table.stk');if(!t)return;
+c.dataset.p8s='1';
+var tb=t.querySelector('tbody');
+var pos=function(tr){return parseInt((tr.children[2]||{}).textContent,10)||0};
+var d=document.createElement('div');d.className='p8-chips';
+d.innerHTML=[['t','Tutti'],['p','Con positivi'],['n','Senza positivi']].map(function(a,i){return '<button type="button" class="chip'+(i?'':' on')+'" data-f="'+a[0]+'">'+a[1]+'</button>'}).join('')+'<span class="muted" style="align-self:center">Clicca sull’intestazione di una colonna per ordinare</span>';
+t.parentNode.insertBefore(d,t);
+d.onclick=function(ev){
+var b=ev.target.closest('button');if(!b)return;
+[].forEach.call(d.querySelectorAll('button'),function(x){x.classList.toggle('on',x===b)});
+[].forEach.call(tb.querySelectorAll('tr.row'),function(tr){tr.style.display=(b.dataset.f==='t'||(b.dataset.f==='p'?pos(tr)>0:pos(tr)===0))?'':'none'});
+};
+[].forEach.call(t.querySelectorAll('thead th'),function(th,i){
+th.style.cursor='pointer';var dir=1;
+th.onclick=function(){dir=-dir;
+var rs=[].slice.call(tb.querySelectorAll('tr.row'));
+rs.sort(function(a,b){var x=a.children[i].textContent.trim(),y=b.children[i].textContent.trim(),nx=parseFloat(x),ny=parseFloat(y);return (isNaN(nx)||isNaN(ny)?x.localeCompare(y,'it'):nx-ny)*dir});
+rs.forEach(function(r){tb.appendChild(r)});
+};
+});
+}
+
 var main=document.getElementById('main'),pend=0;
-function passo(){pend=0;try{oggiPasso();hubPasso()}catch(e){}}
+function passo(){pend=0;try{oggiPasso();hubPasso();lettPasso();stabPasso()}catch(e){}}
 if(main)new MutationObserver(function(){if(!pend){pend=1;setTimeout(passo,150)}}).observe(main,{childList:true,subtree:true});
 passo();
 }catch(e){try{console.error('plus8',e)}catch(_){}}
