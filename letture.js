@@ -159,8 +159,16 @@ const sezA=[['GUASTO','Letture segnate GUASTO (escluse dal calcolo)',an.guasto],
     box.querySelectorAll('tr.lc-r').forEach(r=>r.onclick=()=>{const k=r.dataset.k;st.ap[k]=!st.ap[k];disegna()});
     const qi=document.getElementById('lcQ');if(qi)qi.oninput=()=>{st.q=qi.value;const p=qi.selectionStart;disegna();const n=document.getElementById('lcQ');n.focus();n.setSelectionRange(p,p)};
   }
-  function dettaglio(s){
-    return '<table><thead><tr><th>Data</th><th class="n">Lettura ('+s.u+')</th><th class="n">Giorni</th><th class="n">Consumo</th><th>Esito</th><th>Note</th></tr></thead><tbody>'+
+  function grafico(s){
+const p=s.pts;if(p.length<2)return '';
+const W=620,H=130,m=26,t0=p[0].t,t1=p[p.length-1].t,vs=p.map(x=>x.v),v0=Math.min(...vs),v1=Math.max(...vs);
+const X=t=>m+(t1===t0?0:(t-t0)/(t1-t0))*(W-2*m),Y=v=>H-m+4-(v1===v0?.5:(v-v0)/(v1-v0))*(H-2*m);
+const dd=s.u==='MWh'?1:0,tx=(x,y,a,txt)=>'<text x="'+x+'" y="'+y+'" font-size="10" text-anchor="'+a+'" fill="currentColor" opacity=".7">'+txt+'</text>';
+const l=p.map(x=>X(x.t).toFixed(1)+','+Y(x.v).toFixed(1)).join(' ');
+const pt=p.map(x=>{const bad=x.st&&x.st!=='ok';return '<circle cx="'+X(x.t).toFixed(1)+'" cy="'+Y(x.v).toFixed(1)+'" r="'+(bad?4.5:2.5)+'" fill="'+(bad?'#ff8a6b':'#ffc247')+'"><title>'+fd(x.d)+': '+fN(x.v,2)+(bad?' ('+x.st+')':'')+'</title></circle>'}).join('');
+return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;max-width:640px;height:auto;display:block;margin:.2rem 0 .6rem"><polyline points="'+l+'" fill="none" stroke="#ff8a1f" stroke-width="1.6"/>'+pt+tx(m,12,'start',fN(v1,dd)+' '+s.u)+tx(m,H-m-2,'start',fN(v0,dd)+' '+s.u)+tx(m,H-2,'start',fd(p[0].d))+tx(W-m,H-2,'end',fd(p[p.length-1].d))+'</svg><div class="lc-s" style="margin-bottom:.4rem">Andamento delle letture. I punti rossi sono intervalli esclusi dal calcolo (calo, salto anomalo o sostituzione).</div>'}
+function dettaglio(s){
+    return grafico(s)+'<table><thead><tr><th>Data</th><th class="n">Lettura ('+s.u+')</th><th class="n">Giorni</th><th class="n">Consumo</th><th>Esito</th><th>Note</th></tr></thead><tbody>'+
       s.pts.slice().reverse().map((p,i,arr)=>{const iv=s.int.find(x=>x.b===p.d);
         return '<tr><td>'+fd(p.d)+'</td><td class="n">'+fN(p.v,2)+'</td><td class="n">'+(iv?iv.g:'–')+'</td><td class="n">'+(iv?fN(iv.dv,s.u==='MWh'?2:0):'–')+'</td><td>'+(iv?(iv.st==='ok'?'ok':iv.st==='calo'?'calo: escluso':iv.st==='salto'?'salto anomalo: escluso':'sostituzione: escluso'):'prima lettura')+'</td><td>'+esc(p.n)+'</td></tr>'}).join('')+'</tbody></table>'}
 
