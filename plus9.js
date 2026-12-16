@@ -24,14 +24,16 @@ var rs=await PAG('stato_sistema','chiave,valore,aggiornato_il'),m={};
 rs.forEach(function(r){m[r.chiave]=r});
 var ore=function(r){return r?Math.round((Date.now()-new Date(r.aggiornato_il).getTime())/36e5):null};
 var val=function(r){try{return typeof r.valore==='string'?JSON.parse(r.valore):r.valore}catch(e){return {}}};
-var gh=m.backup_github,db=m.backup_interno,er=m.backup_github_errore,hg=ore(gh),hd=ore(db);
+var gh=m.backup_github,db=m.backup_interno,er=m.backup_github_errore,vf=m.backup_verifica,hg=ore(gh),hd=ore(db);
 var badG=!!er||hg==null||hg>30,badD=hd==null||hd>30,ev=er?val(er):null;
 var rg=gh?'ultima copia '+FDT(gh.aggiornato_il)+' ('+hg+' ore fa)':'nessuna copia registrata';
 if(er)rg+=' · ERRORE: '+((ev&&ev.errore)||'ultima esecuzione non riuscita')+(ev&&ev.quando?' ('+FDT(ev.quando)+')':'');
 else if(hg!=null&&hg>30)rg+=' · più di 30 ore: controllare';
+var vv=vf?val(vf):null,vh=ore(vf),vbad=!!vf&&((vv&&vv.esito!=='success')||vh>216);
+var vl=vf?'<li><span class="p8-d">Verifica</span><span class="'+(vbad?'p9-bad':'')+'">'+(vv&&vv.esito==='success'?'ultimo controllo settimanale ':'ESITO NON POSITIVO · ultimo controllo ')+FDT(vf.aggiornato_il)+(vh>216?' · più di 9 giorni: controllare':'')+'</span></li>':'';
 var rd=db?'ultima copia '+FDT(db.aggiornato_il)+' ('+hd+' ore fa)':'nessuna copia registrata';
 if(hd!=null&&hd>30)rd+=' · più di 30 ore: controllare';
-box.innerHTML='<h3 class="ch">Copie di sicurezza <span class="'+((badG||badD)?'p9-bad':'p9-ok')+'">· '+((badG||badD)?'da controllare':'in regola')+'</span></h3><ul class="p8-l"><li><span class="p8-d">GitHub</span><span class="'+(badG?'p9-bad':'')+'">'+E(rg)+'</span></li><li><span class="p8-d">Database</span><span class="'+(badD?'p9-bad':'')+'">'+E(rd)+'</span></li></ul>';
+box.innerHTML='<h3 class="ch">Copie di sicurezza <span class="'+((badG||badD||vbad)?'p9-bad':'p9-ok')+'">· '+((badG||badD||vbad)?'da controllare':'in regola')+'</span></h3><ul class="p8-l"><li><span class="p8-d">GitHub</span><span class="'+(badG?'p9-bad':'')+'">'+E(rg)+'</span></li><li><span class="p8-d">Database</span><span class="'+(badD?'p9-bad':'')+'">'+E(rd)+'</span></li>'+vl+'</ul>';
 }
 
 async function fineAnnoCard(box){
