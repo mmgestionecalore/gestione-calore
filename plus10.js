@@ -31,7 +31,7 @@ out.push([sez].concat(testo.split(' · ')));
 return out;
 }
 function csvPasso(){
-var sel=['#lcBody details.lc-an','#p9old','#p9nom','#p9f','#p8l','#p10c','#p10n'];
+var sel=['#lcBody details.lc-an','#p9old','#p9nom','#p9f','#p8l','#p10c','#p10n','#p10s'];
 sel.forEach(function(s){
 [].forEach.call(document.querySelectorAll(s),function(c){
 if(c.dataset.p10||!c.querySelector('li'))return;
@@ -132,13 +132,49 @@ var l=localStorage.getItem('p10_last'),prev=l||new Date(Date.now()-7*864e5).toIS
 sessionStorage.setItem('p10_prev',prev);localStorage.setItem('p10_last',new Date().toISOString());return prev}
 catch(e){return new Date(Date.now()-864e5).toISOString()}
 }
-async function contrattiCard(box){
+async function contrattiCard(box){await contrattiCard0(box);await azioniContratti(box)}
+async function contrattiCard0(box){
 var og=OGGI(),lim=addD(og,90),min=addD(og,-180);
 var rs=await sb.from('contratti').select('nome,lotto,fornitore,scadenza,stato');
 var a=(rs.data||[]).filter(function(c){var s=c.scadenza?String(c.scadenza).slice(0,10):'';return s&&s<=lim&&s>=min&&!/^\s*(termin|chius|conclus|cessat)/i.test(c.stato||'')}).sort(function(x,y){return String(x.scadenza).localeCompare(String(y.scadenza))});
 if(!a.length){box.remove();return}
-box.innerHTML='<h3 class="ch">Contratti in scadenza <span class="muted">(entro 90 giorni: '+a.length+')</span></h3><ul class="p8-l">'+a.map(function(c){var s=String(c.scadenza).slice(0,10),g=diffG(s,og),tx=g<0?'scaduto da '+(-g)+' giorni':g===0?'scade oggi':'tra '+g+' giorni';
+box._a=a;box.innerHTML='<h3 class="ch">Contratti in scadenza <span class="muted">(entro 90 giorni: '+a.length+')</span></h3><ul class="p8-l">'+a.map(function(c){var s=String(c.scadenza).slice(0,10),g=diffG(s,og),tx=g<0?'scaduto da '+(-g)+' giorni':g===0?'scade oggi':'tra '+g+' giorni';
 return '<li><span class="p8-d'+(g<0?' p8-late':'')+'">'+FD(s)+'</span><span><b>'+E(c.nome)+'</b> <span class="muted">'+E([c.lotto,c.fornitore].filter(Boolean).join(' · '))+'</span><br><span class="'+(g<=30?'p8-late':'muted')+'">'+tx+'</span></span></li>'}).join('')+'</ul>';
+}
+async function azioniContratti(box){
+if(!box.isConnected||!box._a)return;
+var og=OGGI(),ex={};
+try{var q=await sb.from('attivita').select('titolo').eq('stato','Da fare').like('titolo','Rinnovo o proroga:%');(q.data||[]).forEach(function(x){ex[x.titolo]=1})}catch(e){}
+[].forEach.call(box.querySelectorAll('li'),function(li,i){
+var c=box._a[i];if(!c)return;
+var t='Rinnovo o proroga: '+c.nome,tg=li.lastElementChild,s=String(c.scadenza).slice(0,10);
+if(ex[t]){tg.insertAdjacentHTML('beforeend','<br><span class="muted">attività già creata in «Da fare»</span>');return}
+var b=document.createElement('button');b.type='button';b.className='ghost mini';b.textContent='Crea attività';b.style.marginTop='4px';
+b.onclick=async function(ev){ev.stopPropagation();b.disabled=true;
+var sc=addD(s,-30);if(sc<og)sc=og;
+var r=await sb.from('attivita').insert({titolo:t,priorita:diffG(s,og)<=30?'Alta':'Media',stato:'Da fare',scadenza:sc,note:'Creata dall’avviso contratti in scadenza (scadenza contratto '+FD(s)+').'});
+if(r.error){b.disabled=false;toast('Non riuscito: '+r.error.message);return}
+b.replaceWith(Object.assign(document.createElement('span'),{className:'muted',textContent:'attività creata (scadenza '+FD(sc)+')'}));
+toast('Attività creata in «Da fare»');
+};
+tg.appendChild(document.createElement('br'));tg.appendChild(b);
+});
+}
+async function scaduteCard(box){
+var og=OGGI();
+var a=await sb.from('scadenze').select('titolo,data,impianto').eq('fatto',false).lt('data',og).order('data');
+var t=await sb.from('attivita').select('titolo,scadenza,priorita').eq('stato','Da fare').lt('scadenza',og).order('scadenza');
+var L=(a.data||[]).map(function(x){return {d:String(x.data).slice(0,10),t:x.titolo,k:'Scadenza'+(x.impianto?' · '+x.impianto:'')}}).concat((t.data||[]).map(function(x){return {d:String(x.scadenza).slice(0,10),t:x.titolo,k:'Attività'}})).sort(function(x,y){return x.d.localeCompare(y.d)});
+if(!L.length){box.remove();return}
+box.innerHTML='<h3 class="ch">Scaduti e non completati <span class="muted">('+L.length+')</span></h3><ul class="p8-l">'+L.map(function(x){var g=diffG(og,x.d);return '<li><span class="p8-d p8-late">'+FD(x.d)+'</span><span><b>'+E(x.t)+'</b> <span class="muted">'+E(x.k)+'</span><br><span class="p8-late">in ritardo di '+g+(g===1?' giorno':' giorni')+'</span></span></li>'}).join('')+'</ul>';
+}
+async function ripristina(x,btn,msg){
+var tb=x.tabella,r;
+if(x.azione==='UPDATE'){var o={};Object.keys(x.dopo).forEach(function(k){if(k!=='aggiornato_il'&&k!=='id'&&JSON.stringify(x.dopo[k])!==JSON.stringify(x.prima[k]))o[k]=x.prima[k]});r=await sb.from(tb).update(o).eq('id',x.riga_id)}
+else if(x.azione==='DELETE'){r=await sb.from(tb).insert(x.prima)}
+else return;
+if(r.error){msg.textContent='Non riuscito: '+r.error.message;btn.disabled=false;return}
+btn.remove();msg.textContent='Ripristinato. Ricarica la sezione per vedere il valore aggiornato.';toast('Valore ripristinato');
 }
 async function novitaCard(box){
 var me='';try{me=((await sb.auth.getUser()).data.user||{}).email||''}catch(e){}
@@ -159,10 +195,15 @@ if(!g||document.getElementById('p10c'))return;
 if(typeof modoOff!=='undefined'&&modoOff)return;
 var n=document.createElement('div');n.className='card';n.id='p10n';n.innerHTML='<p class="muted">Controllo le novità…</p>';
 var c=document.createElement('div');c.className='card';c.id='p10c';c.innerHTML='<p class="muted">Controllo i contratti…</p>';
-g.parentNode.insertBefore(n,g);g.parentNode.insertBefore(c,g);
+var sd=document.createElement('div');sd.className='card';sd.id='p10s';sd.innerHTML='<p class="muted">Controllo le scadenze…</p>';
+g.parentNode.insertBefore(n,g);g.parentNode.insertBefore(c,g);g.parentNode.insertBefore(sd,g);scaduteCard(sd).catch(function(){sd.remove()});
 novitaCard(n).catch(function(){n.remove()});contrattiCard(c).catch(function(){c.remove()});
 }
 function schedaPasso(){
+if(location.hash==='#impianti')[].forEach.call(document.querySelectorAll('#main table.stk tr.row[data-id]'),function(tr){
+if(tr.dataset.p10s)return;tr.dataset.p10s='1';var td=tr.querySelector('td');if(!td)return;
+var a=document.createElement('a');a.href='#';a.textContent=' · scheda';a.className='p10-sc';a.style.fontSize='11px';
+a.onclick=function(ev){ev.preventDefault();ev.stopPropagation();schedaId(tr.dataset.id)};td.appendChild(a)});
 [].forEach.call(document.querySelectorAll('#lcBody tr.lc-r'),function(tr){
 if(tr.dataset.p10s)return;tr.dataset.p10s='1';
 var b=tr.querySelector('td b');if(!b)return;
@@ -170,6 +211,13 @@ var a=document.createElement('a');a.href='#';a.textContent=' · scheda';a.classN
 a.onclick=function(ev){ev.preventDefault();ev.stopPropagation();schedaNome(b.textContent)};
 b.after(a);
 });
+}
+async function schedaId(id){
+apriOv();var b=document.getElementById('p10b');if(!b)return;
+b.innerHTML='<p class="muted">Carico la scheda…</p>';
+var r=await sb.from('impianti').select('*').eq('id',id).limit(1);var imp=(r.data||[])[0];
+if(!imp){b.innerHTML='<p class="muted">Impianto non trovato.</p>';return}
+scheda(imp);
 }
 async function schedaNome(nome){
 apriOv();
@@ -191,11 +239,13 @@ if(!a.length){b.innerHTML='<p class="muted">Nessuna modifica registrata finora. 
 b.innerHTML='<div class="p10-g">Ultime '+a.length+' modifiche (tocca una riga per i dettagli)</div>'+a.map(function(x,i){var c=campiDiff(x);return '<div class="p10-r" data-i="'+i+'"><b>'+E(etich(x)||'(senza nome)')+'</b><span class="muted">'+FDT(x.quando)+' · '+E(chi(x.utente))+' · '+(NT[x.tabella]||x.tabella)+' '+AZ[x.azione]+(c?' · '+E(c):'')+'</span></div>'}).join('');
 b.onclick=function(ev){
 var el=ev.target.closest('.p10-r');if(!el)return;
-var x=a[+el.dataset.i],pre=el.querySelector('pre');if(pre){pre.remove();return}
+if(ev.target.closest('.p10-rp'))return;
+var x=a[+el.dataset.i],pre=el.querySelector('pre');if(pre){pre.remove();el.querySelectorAll('.p10-rp').forEach(function(e){e.remove()});return}
 var t;
 if(x.azione==='UPDATE'){t=Object.keys(x.dopo).filter(function(k){return k!=='aggiornato_il'&&JSON.stringify(x.dopo[k])!==JSON.stringify(x.prima[k])}).map(function(k){var f=function(v){return v==null?'(vuoto)':String(typeof v==='object'?JSON.stringify(v):v).slice(0,160)};return k.replace(/_/g,' ')+': '+f(x.prima[k])+' → '+f(x.dopo[k])}).join('\n')}
 else t=corpo(x.dopo||x.prima||{});
 el.insertAdjacentHTML('beforeend','<pre>'+E(t)+'</pre>');
+if((x.azione==='UPDATE'||x.azione==='DELETE')&&NT[x.tabella]){var w=document.createElement('div');w.className='p10-rp';var bt=document.createElement('button');bt.type='button';bt.className='ghost mini';bt.textContent=x.azione==='DELETE'?'Ripristina la riga eliminata':'Ripristina i valori precedenti';var ms=document.createElement('span');ms.className='muted';ms.style.marginLeft='8px';var arm=0;bt.onclick=function(e2){e2.stopPropagation();if(!arm){arm=1;bt.textContent='Conferma il ripristino';ms.textContent='Sovrascrive i valori attuali.';return}bt.disabled=true;ripristina(x,bt,ms)};w.appendChild(bt);w.appendChild(ms);el.appendChild(w)}
 };
 }
 function fab(){
