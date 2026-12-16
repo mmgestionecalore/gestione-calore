@@ -8,7 +8,7 @@ var E=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){retu
 var FD=function(s){if(!s)return '–';var p=String(s).slice(0,10).split('-');return p[2]+'/'+p[1]+'/'+p[0]};
 var OGGI=function(){try{return typeof oggi==='function'?oggi():new Date().toISOString().slice(0,10)}catch(e){return new Date().toISOString().slice(0,10)}};
 var NOMI={L1:'Lotto 1',L2:'Lotto 2',TLR:'TLR'};
-var fN=function(v){return Number(v).toLocaleString('it-IT',{maximumFractionDigits:3})};
+var fN=function(v){return Number(v).toLocaleString('it-IT',{maximumFractionDigits:2,useGrouping:'always'})};
 
 /* ---------- esportazione CSV ---------- */
 function scarica(nome,righe){
@@ -109,8 +109,8 @@ b.innerHTML='<p><button type="button" class="ghost mini" id="p10bk">← Risultat
 (imp.nomi_alternativi&&imp.nomi_alternativi.length?'<p class="muted" style="margin:.1rem 0">Nomi alternativi: '+E(imp.nomi_alternativi.join(', '))+'</p>':'')+
 '<div class="p10-kv" style="margin-top:.6rem">'+kv+'</div>'+
 (chiavi.length?'<div class="p10-g">Contatori e letture ('+chiavi.length+')</div><ul class="p8-l">'+chiavi.map(function(k){var a=ser[k],u=a[0],pr=a[1];var tipo=/CH4/i.test(u.attivita)?'gas':'calore',un=/\[(\w+)\]/.exec(u.attivita);un=un?un[1]:'';
-var dv=pr&&u.lettura!=null&&pr.lettura!=null?' · +'+fN(Number(u.lettura)-Number(pr.lettura))+' '+un+' dal '+FD(pr.data):'';
-return '<li><span class="p8-d">'+FD(u.data)+'</span><span><b>'+(NOMI[u.lista]||u.lista)+' · '+tipo+'</b> '+(u.impianto!==imp.indirizzo?'<span class="muted">('+E(u.impianto)+')</span> ':'')+fN(u.lettura)+' '+un+dv+'</span></li>'}).join('')+'</ul>':'<p class="muted">Nessuna lettura collegata a questo impianto.</p>')+
+var dv=pr&&u.lettura!=null&&pr.lettura!=null?' · '+(Number(u.lettura)>=Number(pr.lettura)?'+':'')+fN(Number(u.lettura)-Number(pr.lettura))+(un?' '+un:'')+' dal '+FD(pr.data):'';
+return '<li><span class="p8-d">'+FD(u.data)+'</span><span><b>'+(NOMI[u.lista]||u.lista)+' · '+tipo+'</b> '+(u.impianto!==imp.indirizzo?'<span class="muted">('+E(u.impianto)+')</span> ':'')+fN(u.lettura)+(un?' '+un:'')+dv+'</span></li>'}).join('')+'</ul>':'<p class="muted">Nessuna lettura collegata a questo impianto.</p>')+
 sez('Scadenze',rs[1],function(x){return '<span class="p8-d">'+FD(x.data)+'</span><span>'+E(x.titolo)+(x.fatto?' · fatta':'')+'</span>'})+
 sez('Attività',rs[2],function(x){return '<span class="p8-d">'+FD(x.scadenza)+'</span><span>'+E(x.titolo)+' <span class="muted">'+E(x.stato||'')+'</span></span>'})+
 sez('Appunti',rs[3],function(x){return '<span>'+E(x.titolo)+'</span>'})+
