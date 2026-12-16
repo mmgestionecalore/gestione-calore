@@ -81,7 +81,7 @@ window.GCV.letture=async function(){
   const tutteY=new Set();S.forEach(s=>Object.keys(s.cons).forEach(y=>tutteY.add(+y)));
   const anni=[];for(let y=Math.min(...tutteY,annoCorr);y<=annoCorr;y++)anni.push(y);
   const GGS={};Object.keys(GGM).forEach(g=>{const y=chiaveStag(T(g));if(y==null)return;const o=GGS[y]=GGS[y]||{gg:0,n:0};o.gg+=GGM[g];o.n++});
-  const nz=(s,y)=>{const c=s.cons[y],gc=s.ggc[y];if(!(c>0)||!(gc>0)||(s.ggd[y]||0)<0.9*(s.cov[y]||1))return null;return{spec:c/gc,norm:c/gc*GG_CONV}};
+  const nz=(s,y)=>{const c=s.cons[y],gc=s.ggc[y];if(!(c>0)||!(gc>0)||(s.ggd[y]||0)<0.9*(s.cov[y]||1)||pesa(s,y)<.5)return null;return{spec:c/gc,norm:c/gc*GG_CONV}};
   const pesa=(s,y)=>{const att=giorniStag(y,oggiT);return att?Math.min(1,(s.cov[y]||0)/att):0};
   const ultimaGlobale=S.reduce((m,s)=>s.ult>m?s.ult:m,'');
   let st={lotto:'',y:null,q:'',ap:{},m:'s'};
