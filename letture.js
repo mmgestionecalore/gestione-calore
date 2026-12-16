@@ -5,7 +5,7 @@ try{
 if(!window.GCV)return;
 IC.letture='<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/><circle cx="12" cy="18" r="1.4"/><path d="M6 21h12"/>';
 const LIST=['L1','L2','TLR'],NOMI={L1:'Lotto 1',L2:'Lotto 2',TLR:'Teleriscaldamento'};
-const DAY=864e5,fN=(v,d)=>v==null||isNaN(v)?'–':Number(v).toLocaleString('it-IT',{maximumFractionDigits:d==null?0:d,minimumFractionDigits:0});
+const DAY=864e5,fN=(v,d)=>v==null||isNaN(v)?'–':Number(v).toLocaleString('it-IT',{maximumFractionDigits:d==null?0:d,minimumFractionDigits:0,useGrouping:'always'});
 const T=s=>{const p=String(s).split('-');return Date.UTC(+p[0],+p[1]-1,+p[2])};
 const fd=s=>{if(!s)return '–';const p=String(s).slice(0,10).split('-');return p[2]+'/'+p[1]+'/'+p[0]};
 const sLab=y=>y+'/'+String(y+1).slice(2);
