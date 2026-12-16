@@ -1,0 +1,137 @@
+/* Novità: esportazione CSV degli elenchi, ricerca unica in tutta l'app e scheda unica per stabile. */
+(function(){
+try{
+var css=document.createElement('style');
+css.textContent='.p10-fab{position:fixed;right:14px;bottom:80px;z-index:9000;width:46px;height:46px;border-radius:50%;border:1px solid #ffc247;background:#3a1c10;color:#ffc247;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:0}.p10-ov{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:99990;display:flex;align-items:flex-start;justify-content:center;padding:4vh 10px}.p10-pn{background:#2b1a10;color:#f4e9dd;border:1px solid #ffc247;border-radius:12px;width:100%;max-width:660px;max-height:90vh;overflow:auto;padding:.9rem 1rem}.p10-pn input[type=search]{width:100%;box-sizing:border-box;font-size:16px}.p10-g{margin:.7rem 0 .2rem;font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.7}.p10-r{padding:.45rem .2rem;border-bottom:1px solid rgba(160,120,90,.35);cursor:pointer}.p10-r b{display:block}.p10-r .muted{font-size:12px;opacity:.75}.p10-r pre{white-space:pre-wrap;font:inherit;font-size:12px;margin:.4rem 0 0;opacity:.9}.p10-top{display:flex;justify-content:space-between;gap:.5rem;margin-bottom:.5rem}.p10-top button{width:auto}.p10-kv{display:grid;grid-template-columns:9rem 1fr;gap:.2rem .6rem;font-size:13px}.p10-kv span:nth-child(odd){opacity:.7}@media print{.p10-fab,.p10-csv{display:none!important}}';
+document.head.appendChild(css);
+var E=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+var FD=function(s){if(!s)return '–';var p=String(s).slice(0,10).split('-');return p[2]+'/'+p[1]+'/'+p[0]};
+var OGGI=function(){try{return typeof oggi==='function'?oggi():new Date().toISOString().slice(0,10)}catch(e){return new Date().toISOString().slice(0,10)}};
+var NOMI={L1:'Lotto 1',L2:'Lotto 2',TLR:'TLR'};
+var fN=function(v){return Number(v).toLocaleString('it-IT',{maximumFractionDigits:3})};
+
+/* ---------- esportazione CSV ---------- */
+function scarica(nome,righe){
+var t='﻿'+righe.map(function(r){return r.map(function(c){return '"'+String(c==null?'':c).replace(/"/g,'""')+'"'}).join(';')}).join('\r\n');
+var b=new Blob([t],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');
+a.href=URL.createObjectURL(b);a.download=nome;document.body.appendChild(a);a.click();
+setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},800);
+}
+function righeDa(c){
+var out=[];
+[].forEach.call(c.querySelectorAll('li'),function(li){
+var det=li.closest('details'),sez=det?((det.querySelector('summary')||{}).textContent||'').replace(/\s+/g,' ').trim():'';
+var cl=li.cloneNode(true);[].forEach.call(cl.querySelectorAll('button,input'),function(x){x.remove()});
+[].forEach.call(cl.querySelectorAll('br'),function(x){x.replaceWith(' · ')});
+var tx=function(e){return e.textContent.replace(/\s+/g,' ').trim()};
+var testo=cl.children.length?[].map.call(cl.children,tx).filter(Boolean).join(' · '):tx(cl);
+out.push([sez].concat(testo.split(' · ')));
+});
+return out;
+}
+function csvPasso(){
+var sel=['#lcBody details.lc-an','#p9old','#p9nom','#p9f','#p8l'];
+sel.forEach(function(s){
+[].forEach.call(document.querySelectorAll(s),function(c){
+if(c.dataset.p10||!c.querySelector('li'))return;
+c.dataset.p10='1';
+var b=document.createElement('button');b.type='button';b.className='ghost mini p10-csv';b.textContent='Scarica CSV';b.style.margin='.4rem 0';
+b.onclick=function(){var r=righeDa(c);scarica('gestione-calore-'+(c.id||'elenco')+'-'+OGGI()+'.csv',r.length?r:[['Nessun dato']])};
+c.appendChild(b);
+});
+});
+}
+
+/* ---------- ricerca unica e scheda stabile ---------- */
+var san=function(q){return q.replace(/[,()*%\\]/g,' ').replace(/\s+/g,' ').trim()};
+var SKIP={id:1,creato_il:1,aggiornato_il:1,creato_da:1};
+var corpo=function(r){return Object.keys(r).filter(function(k){return !SKIP[k]&&r[k]!=null&&r[k]!==''&&!(Array.isArray(r[k])&&!r[k].length)}).map(function(k){return k.replace(/_/g,' ')+': '+(Array.isArray(r[k])?r[k].join(', '):r[k])}).join('\n').slice(0,900)};
+var TIPI=[
+{t:'impianti',nome:'Impianti',cols:['indirizzo','sintesi','building_manager','vie_servite'],lab:function(r){return r.indirizzo},sub:function(r){return [r.lotto,r.fornitore,r.stato].filter(Boolean).join(' · ')},imp:1},
+{t:'contratti',nome:'Contratti',cols:['nome','fornitore','note'],lab:function(r){return r.nome},sub:function(r){return [r.lotto,r.fornitore,r.stato].filter(Boolean).join(' · ')}},
+{t:'scadenze',nome:'Scadenze',cols:['titolo','impianto','note'],lab:function(r){return r.titolo},sub:function(r){return FD(r.data)+(r.impianto?' · '+r.impianto:'')+(r.fatto?' · fatta':'')}},
+{t:'attivita',nome:'Attività',cols:['titolo','note'],lab:function(r){return r.titolo},sub:function(r){return [r.stato,r.scadenza?'scade il '+FD(r.scadenza):''].filter(Boolean).join(' · ')}},
+{t:'memoria',nome:'Memoria e appunti',cols:['titolo','testo','tag'],lab:function(r){return r.titolo},sub:function(r){return r.categoria||''}},
+{t:'contatti',nome:'Contatti',cols:['nome','ente','ruolo','note'],lab:function(r){return r.nome},sub:function(r){return [r.ruolo,r.ente].filter(Boolean).join(' · ')}},
+{t:'hub_testi',nome:'Hub (Legionella e altri)',cols:['etichetta','testo'],lab:function(r){return r.etichetta||r.sezione},sub:function(r){return [r.hub,r.sezione].filter(Boolean).join(' · ')}}
+];
+function interroga(tab,cols,q,n){
+var p='%'+q+'%';
+return sb.from(tab).select('*').or(cols.map(function(c){return c+'.ilike.'+p}).join(',')).limit(n||6).then(function(r){return r.data||[]},function(){return []});
+}
+var OV=null,STATO={res:null};
+function apriOv(){
+if(OV){OV.querySelector('input')&&OV.querySelector('input').focus();return}
+OV=document.createElement('div');OV.className='p10-ov';
+OV.innerHTML='<div class="p10-pn"><div class="p10-top"><input type="search" id="p10q" placeholder="Cerca in impianti, contratti, scadenze, attività, appunti, contatti…" autocomplete="off"><button type="button" class="ghost mini" id="p10x">Chiudi</button></div><div id="p10b"><p class="muted">Scrivi almeno due lettere.</p></div></div>';
+document.body.appendChild(OV);
+OV.onclick=function(ev){if(ev.target===OV)chiudi()};
+document.getElementById('p10x').onclick=chiudi;
+var q=document.getElementById('p10q'),tm=0;q.focus();
+q.oninput=function(){clearTimeout(tm);tm=setTimeout(function(){risultati(q.value)},300)};
+}
+function chiudi(){if(OV){OV.remove();OV=null}}
+async function risultati(testo){
+var b=document.getElementById('p10b');if(!b)return;
+var q=san(testo);
+if(q.length<2){b.innerHTML='<p class="muted">Scrivi almeno due lettere.</p>';return}
+b.innerHTML='<p class="muted">Cerco…</p>';
+var all=await Promise.all(TIPI.map(function(T){return interroga(T.t,T.cols,q)}));
+if(!document.getElementById('p10b'))return;
+STATO.res=all;
+var h='',tot=0;
+TIPI.forEach(function(T,i){var rs=all[i];if(!rs.length)return;tot+=rs.length;
+h+='<div class="p10-g">'+T.nome+' ('+rs.length+')</div>'+rs.map(function(r,j){return '<div class="p10-r" data-t="'+i+'" data-j="'+j+'"><b>'+E(T.lab(r))+'</b><span class="muted">'+E(T.sub(r))+'</span>'+(T.imp?'<span class="muted"> · apri la scheda</span>':'')+'</div>'}).join('')});
+b.innerHTML=tot?h:'<p class="muted">Nessun risultato per «'+E(q)+'».</p>';
+b.onclick=function(ev){
+var el=ev.target.closest('.p10-r');if(!el)return;
+var T=TIPI[+el.dataset.t],r=STATO.res[+el.dataset.t][+el.dataset.j];
+if(T.imp){scheda(r);return}
+var pre=el.querySelector('pre');
+if(pre){pre.remove();return}
+el.insertAdjacentHTML('beforeend','<pre>'+E(corpo(r))+'</pre>');
+};
+}
+async function scheda(imp){
+var b=document.getElementById('p10b');if(!b)return;
+b.innerHTML='<p class="muted">Carico la scheda…</p>';
+var nomi=[imp.indirizzo].concat(imp.nomi_alternativi||[]),ind=san(imp.indirizzo);
+var lr=sb.from('letture').select('lista,impianto,attivita,lettura,data').in('impianto',nomi).order('data',{ascending:false}).limit(600).then(function(r){return r.data||[]},function(){return []});
+var rs=await Promise.all([lr,interroga('scadenze',['impianto','titolo'],ind,8),interroga('attivita',['titolo','note'],ind,8),interroga('memoria',['titolo','testo'],ind,6),interroga('hub_testi',['etichetta','testo'],ind,6)]);
+if(!document.getElementById('p10b'))return;
+var ser={};
+rs[0].forEach(function(r){var k=r.lista+'|'+r.impianto+'|'+r.attivita;(ser[k]=ser[k]||[]).push(r)});
+var chiavi=Object.keys(ser).sort();
+var campi=[['lotto','Lotto'],['fornitore','Fornitore'],['tipologia','Tipologia'],['stato','Stato'],['fermo_dal','Fermo dal'],['rimessa_prevista','Rimessa prevista'],['potenza_kw','Potenza (kW)'],['anni_caldaie','Anni caldaie'],['alloggi','Alloggi'],['building_manager','Building manager'],['vie_servite','Vie servite'],['accesso','Accesso'],['sintesi','Sintesi'],['note','Note']];
+var kv=campi.filter(function(c){return imp[c[0]]!=null&&imp[c[0]]!==''}).map(function(c){var v=imp[c[0]];if(/dal$|prevista/.test(c[0]))v=FD(v);return '<span>'+c[1]+'</span><span>'+E(v)+'</span>'}).join('');
+var sez=function(t,a,f){return a.length?'<div class="p10-g">'+t+' ('+a.length+')</div><ul class="p8-l">'+a.map(function(x){return '<li>'+f(x)+'</li>'}).join('')+'</ul>':''};
+b.innerHTML='<p><button type="button" class="ghost mini" id="p10bk">← Risultati</button></p><h3 style="margin:.2rem 0">'+E(imp.indirizzo)+'</h3>'+
+(imp.nomi_alternativi&&imp.nomi_alternativi.length?'<p class="muted" style="margin:.1rem 0">Nomi alternativi: '+E(imp.nomi_alternativi.join(', '))+'</p>':'')+
+'<div class="p10-kv" style="margin-top:.6rem">'+kv+'</div>'+
+(chiavi.length?'<div class="p10-g">Contatori e letture ('+chiavi.length+')</div><ul class="p8-l">'+chiavi.map(function(k){var a=ser[k],u=a[0],pr=a[1];var tipo=/CH4/i.test(u.attivita)?'gas':'calore',un=/\[(\w+)\]/.exec(u.attivita);un=un?un[1]:'';
+var dv=pr&&u.lettura!=null&&pr.lettura!=null?' · +'+fN(Number(u.lettura)-Number(pr.lettura))+' '+un+' dal '+FD(pr.data):'';
+return '<li><span class="p8-d">'+FD(u.data)+'</span><span><b>'+(NOMI[u.lista]||u.lista)+' · '+tipo+'</b> '+(u.impianto!==imp.indirizzo?'<span class="muted">('+E(u.impianto)+')</span> ':'')+fN(u.lettura)+' '+un+dv+'</span></li>'}).join('')+'</ul>':'<p class="muted">Nessuna lettura collegata a questo impianto.</p>')+
+sez('Scadenze',rs[1],function(x){return '<span class="p8-d">'+FD(x.data)+'</span><span>'+E(x.titolo)+(x.fatto?' · fatta':'')+'</span>'})+
+sez('Attività',rs[2],function(x){return '<span class="p8-d">'+FD(x.scadenza)+'</span><span>'+E(x.titolo)+' <span class="muted">'+E(x.stato||'')+'</span></span>'})+
+sez('Appunti',rs[3],function(x){return '<span>'+E(x.titolo)+'</span>'})+
+sez('Hub',rs[4],function(x){return '<span>'+E(x.etichetta||x.sezione||'')+' <span class="muted">'+E(x.hub||'')+'</span></span>'});
+document.getElementById('p10bk').onclick=function(){risultati(document.getElementById('p10q').value)};
+}
+function fab(){
+if(document.querySelector('.p10-fab')||!document.body)return;
+var f=document.createElement('button');f.type='button';f.className='p10-fab';f.title='Cerca in tutta l’app';f.setAttribute('aria-label','Cerca');
+f.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>';
+f.onclick=apriOv;document.body.appendChild(f);
+}
+document.addEventListener('keydown',function(ev){
+if(ev.key==='Escape'&&OV){chiudi();return}
+var t=ev.target,tag=t&&t.tagName;
+if(ev.key==='/'&&!OV&&tag!=='INPUT'&&tag!=='TEXTAREA'&&tag!=='SELECT'&&!(t&&t.isContentEditable)){ev.preventDefault();apriOv()}
+});
+
+var main=document.getElementById('main'),pend=0;
+function passo(){pend=0;try{csvPasso();fab()}catch(e){}}
+if(main)new MutationObserver(function(){if(!pend){pend=1;setTimeout(passo,300)}}).observe(main,{childList:true,subtree:true});
+passo();
+}catch(e){try{console.error('plus10',e)}catch(_){}}
+})();
