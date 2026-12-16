@@ -8,6 +8,7 @@ var E=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){retu
 var FD=function(s){if(!s)return '–';var p=String(s).slice(0,10).split('-');return p[2]+'/'+p[1]+'/'+p[0]};
 var OGGI=function(){try{return typeof oggi==='function'?oggi():new Date().toISOString().slice(0,10)}catch(e){return new Date().toISOString().slice(0,10)}};
 var NOMI={L1:'Lotto 1',L2:'Lotto 2',TLR:'TLR'};
+var PREV=visita();
 var fN=function(v){return Number(v).toLocaleString('it-IT',{maximumFractionDigits:2,useGrouping:'always'})};
 
 /* ---------- esportazione CSV ---------- */
@@ -30,7 +31,7 @@ out.push([sez].concat(testo.split(' · ')));
 return out;
 }
 function csvPasso(){
-var sel=['#lcBody details.lc-an','#p9old','#p9nom','#p9f','#p8l'];
+var sel=['#lcBody details.lc-an','#p9old','#p9nom','#p9f','#p8l','#p10c','#p10n'];
 sel.forEach(function(s){
 [].forEach.call(document.querySelectorAll(s),function(c){
 if(c.dataset.p10||!c.querySelector('li'))return;
@@ -63,10 +64,10 @@ var OV=null,STATO={res:null};
 function apriOv(){
 if(OV){OV.querySelector('input')&&OV.querySelector('input').focus();return}
 OV=document.createElement('div');OV.className='p10-ov';
-OV.innerHTML='<div class="p10-pn"><div class="p10-top"><input type="search" id="p10q" placeholder="Cerca in impianti, contratti, scadenze, attività, appunti, contatti…" autocomplete="off"><button type="button" class="ghost mini" id="p10x">Chiudi</button></div><div id="p10b"><p class="muted">Scrivi almeno due lettere.</p></div></div>';
+OV.innerHTML='<div class="p10-pn"><div class="p10-top"><input type="search" id="p10q" placeholder="Cerca in impianti, contratti, scadenze, attività, appunti, contatti…" autocomplete="off"><button type="button" class="ghost mini" id="p10h">Storico</button><button type="button" class="ghost mini" id="p10x">Chiudi</button></div><div id="p10b"><p class="muted">Scrivi almeno due lettere.</p></div></div>';
 document.body.appendChild(OV);
 OV.onclick=function(ev){if(ev.target===OV)chiudi()};
-document.getElementById('p10x').onclick=chiudi;
+document.getElementById('p10x').onclick=chiudi;document.getElementById('p10h').onclick=storicoVista;
 var q=document.getElementById('p10q'),tm=0;q.focus();
 q.oninput=function(){clearTimeout(tm);tm=setTimeout(function(){risultati(q.value)},300)};
 }
@@ -97,7 +98,7 @@ var b=document.getElementById('p10b');if(!b)return;
 b.innerHTML='<p class="muted">Carico la scheda…</p>';
 var nomi=[imp.indirizzo].concat(imp.nomi_alternativi||[]),ind=san(imp.indirizzo);
 var lr=sb.from('letture').select('lista,impianto,attivita,lettura,data').in('impianto',nomi).order('data',{ascending:false}).limit(600).then(function(r){return r.data||[]},function(){return []});
-var rs=await Promise.all([lr,interroga('scadenze',['impianto','titolo'],ind,8),interroga('attivita',['titolo','note'],ind,8),interroga('memoria',['titolo','testo'],ind,6),interroga('hub_testi',['etichetta','testo'],ind,6)]);
+var rs=await Promise.all([lr,interroga('scadenze',['impianto','titolo'],ind,8),interroga('attivita',['titolo','note'],ind,8),interroga('memoria',['titolo','testo'],ind,6),interroga('hub_testi',['etichetta','testo'],ind,6),sb.from('storico_modifiche').select('*').eq('tabella','impianti').eq('riga_id',String(imp.id)).order('quando',{ascending:false}).limit(8).then(function(r){return r.data||[]},function(){return []})]);
 if(!document.getElementById('p10b'))return;
 var ser={};
 rs[0].forEach(function(r){var k=r.lista+'|'+r.impianto+'|'+r.attivita;(ser[k]=ser[k]||[]).push(r)});
@@ -114,8 +115,88 @@ return '<li><span class="p8-d">'+FD(u.data)+'</span><span><b>'+(NOMI[u.lista]||u
 sez('Scadenze',rs[1],function(x){return '<span class="p8-d">'+FD(x.data)+'</span><span>'+E(x.titolo)+(x.fatto?' · fatta':'')+'</span>'})+
 sez('Attività',rs[2],function(x){return '<span class="p8-d">'+FD(x.scadenza)+'</span><span>'+E(x.titolo)+' <span class="muted">'+E(x.stato||'')+'</span></span>'})+
 sez('Appunti',rs[3],function(x){return '<span>'+E(x.titolo)+'</span>'})+
-sez('Hub',rs[4],function(x){return '<span>'+E(x.etichetta||x.sezione||'')+' <span class="muted">'+E(x.hub||'')+'</span></span>'});
+sez('Hub',rs[4],function(x){return '<span>'+E(x.etichetta||x.sezione||'')+' <span class="muted">'+E(x.hub||'')+'</span></span>'})+sez('Modifiche',rs[5],function(x){var c=campiDiff(x);return '<span class="p8-d">'+FDT(x.quando)+'</span><span>'+E(chi(x.utente))+' · '+AZ[x.azione]+(c?' · '+E(c):'')+'</span>'});
 document.getElementById('p10bk').onclick=function(){risultati(document.getElementById('p10q').value)};
+}
+var AZ={INSERT:'aggiunto',UPDATE:'modificato',DELETE:'eliminato'};
+var NT={impianti:'Impianto',scadenze:'Scadenza',attivita:'Attività',memoria:'Appunto',contatti:'Contatto',contratti:'Contratto',hub_testi:'Testo hub'};
+var FDT=function(s){try{return new Date(s).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}catch(e){return s}};
+var chi=function(u){return String(u||'?').split('@')[0]};
+var diffG=function(a,b){return Math.round((new Date(a+'T00:00:00Z')-new Date(b+'T00:00:00Z'))/864e5)};
+var addD=function(d,n){var t=new Date(d+'T00:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)};
+function etich(x){var o=x.dopo||x.prima||{};return o.titolo||o.nome||o.indirizzo||o.etichetta||o.sezione||''}
+function campiDiff(x){if(x.azione!=='UPDATE'||!x.prima||!x.dopo)return '';return Object.keys(x.dopo).filter(function(k){return k!=='aggiornato_il'&&JSON.stringify(x.dopo[k])!==JSON.stringify(x.prima[k])}).map(function(k){return k.replace(/_/g,' ')}).join(', ')}
+function visita(){
+try{var s=sessionStorage.getItem('p10_prev');if(s)return s;
+var l=localStorage.getItem('p10_last'),prev=l||new Date(Date.now()-7*864e5).toISOString();
+sessionStorage.setItem('p10_prev',prev);localStorage.setItem('p10_last',new Date().toISOString());return prev}
+catch(e){return new Date(Date.now()-864e5).toISOString()}
+}
+async function contrattiCard(box){
+var og=OGGI(),lim=addD(og,90),min=addD(og,-180);
+var rs=await sb.from('contratti').select('nome,lotto,fornitore,scadenza,stato');
+var a=(rs.data||[]).filter(function(c){var s=c.scadenza?String(c.scadenza).slice(0,10):'';return s&&s<=lim&&s>=min&&!/^\s*(termin|chius|conclus|cessat)/i.test(c.stato||'')}).sort(function(x,y){return String(x.scadenza).localeCompare(String(y.scadenza))});
+if(!a.length){box.remove();return}
+box.innerHTML='<h3 class="ch">Contratti in scadenza <span class="muted">(entro 90 giorni: '+a.length+')</span></h3><ul class="p8-l">'+a.map(function(c){var s=String(c.scadenza).slice(0,10),g=diffG(s,og),tx=g<0?'scaduto da '+(-g)+' giorni':g===0?'scade oggi':'tra '+g+' giorni';
+return '<li><span class="p8-d'+(g<0?' p8-late':'')+'">'+FD(s)+'</span><span><b>'+E(c.nome)+'</b> <span class="muted">'+E([c.lotto,c.fornitore].filter(Boolean).join(' · '))+'</span><br><span class="'+(g<=30?'p8-late':'muted')+'">'+tx+'</span></span></li>'}).join('')+'</ul>';
+}
+async function novitaCard(box){
+var me='';try{me=((await sb.auth.getUser()).data.user||{}).email||''}catch(e){}
+var r=await sb.from('storico_modifiche').select('*').gt('quando',PREV).order('quando',{ascending:false}).limit(60);
+var a=(r.data||[]).filter(function(x){return !me||x.utente!==me});
+var n=await sb.from('letture').select('id',{count:'exact',head:true}).gt('creato',PREV);
+var nl=n.count||0;
+if(!a.length&&!nl){box.remove();return}
+var row=function(x){var c=campiDiff(x);return '<li><span class="p8-d">'+FDT(x.quando)+'</span><span><b>'+E(etich(x)||'(senza nome)')+'</b> <span class="muted">'+(NT[x.tabella]||x.tabella)+' · '+AZ[x.azione]+' da '+E(chi(x.utente))+(c?' · '+E(c):'')+'</span></span></li>'};
+box.innerHTML='<h3 class="ch">Novità dall’ultima apertura <span class="muted">('+FDT(PREV)+')</span></h3>'+
+(a.length?'<ul class="p8-l">'+a.slice(0,6).map(row).join('')+'</ul>'+(a.length>6?'<details><summary>Mostra tutte ('+a.length+')</summary><ul class="p8-l">'+a.slice(6).map(row).join('')+'</ul></details>':''):'')+
+(nl?'<p class="muted" style="margin:.3rem 0">Letture aggiunte nel database: '+nl+' (comprese quelle importate da te).</p>':'')+
+'<p class="muted" style="margin:.3rem 0">Qui compaiono le modifiche fatte dall’altro utente, non le tue.</p>';
+}
+function oggiPasso10(){
+var g=document.querySelector('#home > div.grid');
+if(!g||document.getElementById('p10c'))return;
+if(typeof modoOff!=='undefined'&&modoOff)return;
+var n=document.createElement('div');n.className='card';n.id='p10n';n.innerHTML='<p class="muted">Controllo le novità…</p>';
+var c=document.createElement('div');c.className='card';c.id='p10c';c.innerHTML='<p class="muted">Controllo i contratti…</p>';
+g.parentNode.insertBefore(n,g);g.parentNode.insertBefore(c,g);
+novitaCard(n).catch(function(){n.remove()});contrattiCard(c).catch(function(){c.remove()});
+}
+function schedaPasso(){
+[].forEach.call(document.querySelectorAll('#lcBody tr.lc-r'),function(tr){
+if(tr.dataset.p10s)return;tr.dataset.p10s='1';
+var b=tr.querySelector('td b');if(!b)return;
+var a=document.createElement('a');a.href='#';a.textContent=' · scheda';a.className='p10-sc';a.style.fontSize='11px';
+a.onclick=function(ev){ev.preventDefault();ev.stopPropagation();schedaNome(b.textContent)};
+b.after(a);
+});
+}
+async function schedaNome(nome){
+apriOv();
+var b=document.getElementById('p10b');if(!b)return;
+b.innerHTML='<p class="muted">Carico la scheda…</p>';
+var imp=null,r=await sb.from('impianti').select('*').eq('indirizzo',nome).limit(1);imp=(r.data||[])[0];
+if(!imp){r=await sb.from('impianti').select('*').contains('nomi_alternativi',[nome]).limit(1);imp=(r.data||[])[0]}
+if(!imp){r=await sb.from('impianti').select('*').ilike('indirizzo','%'+san(nome).replace(/\s*\(.*$/,'')+'%').limit(1);imp=(r.data||[])[0]}
+if(!imp){b.innerHTML='<p class="muted">Nessun impianto trovato per «'+E(nome)+'».</p>';return}
+scheda(imp);
+}
+async function storicoVista(){
+var b=document.getElementById('p10b');if(!b)return;
+b.innerHTML='<p class="muted">Carico lo storico…</p>';
+var r=await sb.from('storico_modifiche').select('*').order('quando',{ascending:false}).limit(80);
+if(r.error){b.innerHTML='<p class="muted">Storico non disponibile.</p>';return}
+var a=r.data||[];
+if(!a.length){b.innerHTML='<p class="muted">Nessuna modifica registrata finora. Da oggi vengono registrate le modifiche a impianti, scadenze, attività, appunti, contatti, contratti e testi dell’hub.</p>';return}
+b.innerHTML='<div class="p10-g">Ultime '+a.length+' modifiche (tocca una riga per i dettagli)</div>'+a.map(function(x,i){var c=campiDiff(x);return '<div class="p10-r" data-i="'+i+'"><b>'+E(etich(x)||'(senza nome)')+'</b><span class="muted">'+FDT(x.quando)+' · '+E(chi(x.utente))+' · '+(NT[x.tabella]||x.tabella)+' '+AZ[x.azione]+(c?' · '+E(c):'')+'</span></div>'}).join('');
+b.onclick=function(ev){
+var el=ev.target.closest('.p10-r');if(!el)return;
+var x=a[+el.dataset.i],pre=el.querySelector('pre');if(pre){pre.remove();return}
+var t;
+if(x.azione==='UPDATE'){t=Object.keys(x.dopo).filter(function(k){return k!=='aggiornato_il'&&JSON.stringify(x.dopo[k])!==JSON.stringify(x.prima[k])}).map(function(k){var f=function(v){return v==null?'(vuoto)':String(typeof v==='object'?JSON.stringify(v):v).slice(0,160)};return k.replace(/_/g,' ')+': '+f(x.prima[k])+' → '+f(x.dopo[k])}).join('\n')}
+else t=corpo(x.dopo||x.prima||{});
+el.insertAdjacentHTML('beforeend','<pre>'+E(t)+'</pre>');
+};
 }
 function fab(){
 if(document.querySelector('.p10-fab')||!document.body)return;
@@ -130,7 +211,7 @@ if(ev.key==='/'&&!OV&&tag!=='INPUT'&&tag!=='TEXTAREA'&&tag!=='SELECT'&&!(t&&t.is
 });
 
 var main=document.getElementById('main'),pend=0;
-function passo(){pend=0;try{csvPasso();fab()}catch(e){}}
+function passo(){pend=0;try{oggiPasso10();schedaPasso();csvPasso();fab()}catch(e){}}
 if(main)new MutationObserver(function(){if(!pend){pend=1;setTimeout(passo,300)}}).observe(main,{childList:true,subtree:true});
 passo();
 }catch(e){try{console.error('plus10',e)}catch(_){}}
