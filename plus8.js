@@ -47,8 +47,12 @@ function legaVai(box){
 var b=box.querySelector('#p8gol');if(b)b.onclick=function(){if(typeof apri==='function')apri('letture')};
 box.onclick=async function(ev){
 var t=ev.target.closest('button[data-k]');if(!t)return;
+var li=t.closest('li'),k=t.dataset.k,a=t.dataset.a;
+if(a==='n'){var w=document.createElement('span');w.innerHTML='<input type="text" class="p8-nota" placeholder="Nota (facoltativa)" style="width:12rem"> <button type="button" class="ghost mini" data-a="s">Salva</button>';w.lastChild.dataset.k=k;t.replaceWith(w);w.firstChild.focus();return}
 t.disabled=true;
-var k=t.dataset.k,r=t.dataset.a==='r'?await sb.from('letture_controllate').delete().eq('chiave',k):await sb.from('letture_controllate').upsert({chiave:k,stato:'controllata',aggiornato_il:new Date().toISOString()});
+var nota=null;
+if(a==='s'){var inp=li.querySelector('.p8-nota');nota=(inp&&inp.value.trim())||null}
+var r=a==='r'?await sb.from('letture_controllate').delete().eq('chiave',k):await sb.from('letture_controllate').upsert({chiave:k,stato:'controllata',nota:nota,aggiornato_il:new Date().toISOString()});
 if(r.error){toastP('Non riesco a salvare');t.disabled=false;return}
 delete C.l;riempi(box,'l',lettureCard);
 };
@@ -66,7 +70,7 @@ box.innerHTML='<h3 class="ch">Da non perdere · prossimi 30 giorni <span class="
 }
 async function lettureCard(box){
 var rows=await PAG('letture','id,lista,sp_id,impianto,attivita,lettura,data,chk,note,creato');
-var ctl={};try{(await PAG('letture_controllate','chiave,stato')).forEach(function(r){ctl[r.chiave]=1})}catch(e){}
+var ctl={};try{(await PAG('letture_controllate','chiave,stato,nota')).forEach(function(r){ctl[r.chiave]={n:r.nota||''}})}catch(e){}
 var og=OGGI(),dal=addG(og,-45),dalC=addG(og,-14),ser={},out=[];
 rows.forEach(function(r){var k=r.lista+'|'+r.impianto+'|'+r.attivita;(ser[k]=ser[k]||[]).push(r)});
 Object.keys(ser).forEach(function(k){
@@ -90,7 +94,7 @@ if(m.length)out.push({lab:(NOMI[r.lista]||r.lista)+' · '+r.impianto+' · '+(/CH
 out.sort(function(x,y){return (y.g-x.g)||y.d.localeCompare(x.d)});
 var vis=out.filter(function(x){return !ctl[x.k]}),fatte=out.filter(function(x){return ctl[x.k]});
 var gr=vis.filter(function(x){return x.g}).length;
-var row=function(x,rip){return '<li><span class="p8-d">'+FD(x.d)+'</span><span style="flex:1"><b>'+E(x.lab)+'</b>'+(x.v!=null?' · '+fN(x.v):'')+'<br><span class="muted">'+E(x.m.join(' · '))+'</span></span><button type="button" class="ghost mini" data-k="'+E(x.k)+'"'+(rip?' data-a="r"':'')+'>'+(rip?'Ripristina':'Controllata')+'</button></li>'};
+var row=function(x,rip){return '<li><span class="p8-d">'+FD(x.d)+'</span><span style="flex:1"><b>'+E(x.lab)+'</b>'+(x.v!=null?' · '+fN(x.v):'')+'<br><span class="muted">'+E(x.m.join(' · '))+'</span>'+(rip&&ctl[x.k]&&ctl[x.k].n?'<br><span class="muted">Nota: '+E(ctl[x.k].n)+'</span>':'')+'</span><button type="button" class="ghost mini" data-k="'+E(x.k)+'"'+(rip?' data-a="r"':' data-a="n"')+'>'+(rip?'Ripristina':'Controllata')+'</button></li>'};
 box.innerHTML='<h3 class="ch">Letture da verificare <span class="muted">('+vis.length+')</span></h3>'+
 (vis.length?'<p class="muted" style="margin:.2rem 0">Letture degli ultimi 45 giorni o inserite da meno di 14 giorni: '+gr+' con possibili errori, '+(vis.length-gr)+' solo con una nota. Premi «Controllata» quando hai verificato o corretto la lettura.</p><ul class="p8-l">'+vis.slice(0,6).map(function(x){return row(x,0)}).join('')+'</ul>'+(vis.length>6?'<details><summary>Mostra tutte ('+vis.length+')</summary><ul class="p8-l">'+vis.slice(6).map(function(x){return row(x,0)}).join('')+'</ul></details>':''):'<p class="muted">Nessuna anomalia da verificare.</p>')+
 (fatte.length?'<details><summary>Già controllate ('+fatte.length+')</summary><ul class="p8-l">'+fatte.map(function(x){return row(x,1)}).join('')+'</ul></details>':'')+
