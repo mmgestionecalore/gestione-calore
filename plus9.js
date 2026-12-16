@@ -14,8 +14,9 @@ var PAG=async function(tab,sel){var out=[],da=0;for(;;){var r=await sb.from(tab)
 var NOMI={L1:'Lotto 1',L2:'Lotto 2',TLR:'Teleriscaldamento'};
 var FORN={L1:'Consorzio Innova',L2:'Renovit Public Solutions',TLR:'A2A Calore & Servizi'};
 var CACHE={};
-async function dati(){var c=CACHE.d;if(c&&Date.now()-c.t<60000)return c.v;var v={rows:await PAG('letture','lista,sp_id,impianto,attivita,lettura,data'),imp:await PAG('impianti','indirizzo')};CACHE.d={t:Date.now(),v:v};return v}
-function serie(rows){var s={};rows.forEach(function(r){if(!r.data||!r.impianto)return;var k=r.lista+'|'+r.impianto+'|'+r.attivita;var o=s[k]=s[k]||{lista:r.lista,imp:r.impianto,att:r.attivita,ult:''};var d=String(r.data).slice(0,10);if(d>o.ult)o.ult=d});return Object.keys(s).map(function(k){return s[k]})}
+async function dism(){try{var o={};(await PAG('contatori_dismessi','chiave')).forEach(function(r){o[r.chiave]=1});return o}catch(e){return {}}}
+async function dati(){var c=CACHE.d;if(c&&Date.now()-c.t<60000)return c.v;var v={rows:await PAG('letture','lista,sp_id,impianto,attivita,lettura,data'),imp:await PAG('impianti','indirizzo,nomi_alternativi'),dis:await dism()};CACHE.d={t:Date.now(),v:v};return v}
+function serie(rows){var s={};rows.forEach(function(r){if(!r.data||!r.impianto)return;var k=r.lista+'|'+r.impianto+'|'+r.attivita;var o=s[k]=s[k]||{k:k,lista:r.lista,imp:r.impianto,att:r.attivita,ult:''};var d=String(r.data).slice(0,10);if(d>o.ult)o.ult=d});return Object.keys(s).map(function(k){return s[k]})}
 var tipo=function(a){return /CH4/i.test(a||'')?'gas':'calore'};
 
 async function backupCard(box){
@@ -34,7 +35,7 @@ box.innerHTML='<h3 class="ch">Copie di sicurezza <span class="'+((badG||badD)?'p
 }
 
 async function fineAnnoCard(box){
-var d=await dati(),S=serie(d.rows).filter(function(s){return s.ult>='2026-10-01'});
+var d=await dati(),S=serie(d.rows).filter(function(s){return s.ult>='2026-10-01'&&!d.dis[s.k]});
 var og=OGGI(),per={},tot={};
 S.forEach(function(s){tot[s.lista]=(tot[s.lista]||0)+1;if(s.ult<'2026-12-15')(per[s.lista]=per[s.lista]||[]).push(s)});
 var all=Object.keys(per).reduce(function(n,l){return n+per[l].length},0);
@@ -71,20 +72,23 @@ m.insertBefore(d,m.children[1]||null);
 function nn(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/\([^)]*\)/g,' ').replace(/\b(NEGOZI|ACS|ENERGIA|GAS|MISURATORE\s*\d*|CONTATORE|NUOVO|PROD|PORD)\b/g,' ').replace(/^\s*VIA\s+/,'').replace(/[^A-Z0-9\/]+/g,' ').replace(/\s+/g,' ').trim()}
 function jac(a,b){var x=a.split(' '),y=b.split(' '),i=0;x.forEach(function(t){if(y.indexOf(t)>=0)i++});return i/(x.length+y.length-i)}
 async function fermiCard(box){
-var d=await dati(),S=serie(d.rows),og=OGGI();
+var d=await dati(),S0=serie(d.rows),S=S0.filter(function(s){return !d.dis[s.k]}),og=OGGI();
 box.innerHTML='<h3 class="ch">Contatori senza lettura recente</h3><p class="muted" style="margin:.2rem 0 .5rem">Nessuna lettura da più di <input type="number" id="p9n" value="60" min="1" style="width:5rem"> giorni <label style="margin-left:.8rem"><input type="checkbox" id="p9y" checked style="width:auto"> escludi quelli fermi da più di un anno (probabilmente dismessi)</label></p><div id="p9r"></div>';
 var calc=function(){
 var n=parseInt(box.querySelector('#p9n').value,10)||60,y=box.querySelector('#p9y').checked;
 var a=S.map(function(s){return {s:s,g:diffG(og,s.ult)}}).filter(function(x){return x.g>n&&(!y||x.g<=365)}).sort(function(p,q){return q.g-p.g});
-box.querySelector('#p9r').innerHTML='<p><b>'+a.length+'</b> contatori su '+S.length+'.</p>'+(a.length?'<ul class="p8-l p9-w">'+a.slice(0,60).map(function(x){return '<li><span class="p8-d">'+FD(x.s.ult)+'</span><span><b>'+E(x.s.imp)+'</b> · '+(NOMI[x.s.lista]||x.s.lista)+' · '+tipo(x.s.att)+' <span class="muted">('+x.g+' giorni fa)</span></span></li>'}).join('')+'</ul>'+(a.length>60?'<p class="muted">Mostrati i primi 60.</p>':''):'');
+box.querySelector('#p9r').innerHTML='<p><b>'+a.length+'</b> contatori su '+S.length+'.</p>'+(a.length?'<ul class="p8-l p9-w">'+a.slice(0,60).map(function(x){return '<li><span class="p8-d">'+FD(x.s.ult)+'</span><span><b>'+E(x.s.imp)+'</b> · '+(NOMI[x.s.lista]||x.s.lista)+' · '+tipo(x.s.att)+' <span class="muted">('+x.g+' giorni fa)</span></span><button type="button" class="ghost mini p9dis" data-k="'+E(x.s.k)+'">Dismesso</button></li>'}).join('')+'</ul>'+(a.length>60?'<p class="muted">Mostrati i primi 60.</p>':''):'');
 };
 box.querySelector('#p9n').oninput=calc;box.querySelector('#p9y').onchange=calc;calc();
+var dm=S0.filter(function(s){return d.dis[s.k]});
+box.insertAdjacentHTML('beforeend',dm.length?'<details><summary>Segnati come dismessi ('+dm.length+')</summary><ul class="p8-l p9-w">'+dm.map(function(s){return '<li><span class="p8-d">'+FD(s.ult)+'</span><span>'+E(s.imp)+' · '+(NOMI[s.lista]||s.lista)+' · '+tipo(s.att)+'</span><button type="button" class="ghost mini p9dis" data-a="r" data-k="'+E(s.k)+'">Ripristina</button></li>'}).join('')+'</ul></details>':'');
+box.onclick=async function(ev){var t=ev.target.closest('button.p9dis');if(!t)return;t.disabled=true;var k=t.dataset.k;var r=t.dataset.a==='r'?await sb.from('contatori_dismessi').delete().eq('chiave',k):await sb.from('contatori_dismessi').upsert({chiave:k,aggiornato_il:new Date().toISOString()});if(r.error){toastP('Non riesco a salvare');t.disabled=false;return}delete CACHE.d;fermiCard(box)};
 }
 async function nomiCard(box){
 var d=await dati(),set={},nomi={};
 d.imp.forEach(function(r){var k=nn(r.indirizzo);if(k)set[k]=r.indirizzo});
 d.rows.forEach(function(r){if(!r.impianto)return;var o=nomi[r.impianto]=nomi[r.impianto]||{n:0,l:{}};o.n++;o.l[r.lista]=1});
-var esatti={};d.imp.forEach(function(r){esatti[String(r.indirizzo||'').trim().toUpperCase()]=1});
+var esatti={};d.imp.forEach(function(r){esatti[String(r.indirizzo||'').trim().toUpperCase()]=1;(r.nomi_alternativi||[]).forEach(function(a){esatti[String(a).trim().toUpperCase()]=1})});
 var diversi=[],ignoti=[];
 Object.keys(nomi).forEach(function(k){
 if(esatti[k.trim().toUpperCase()])return;
