@@ -250,10 +250,11 @@ if(gia[k]){presenti++;return}
 gia[k]=1;
 if(!isNaN(x.id)&&!usati[x.id]){x.sp=x.id;usati[x.id]=1}else{x.sp=++maxS}
 nuove.push(x)});
-PR={lis:lis,nuove:nuove};
+PR={lis:lis,nuove:nuove};var ign=await nomiIgnoti(nuove,ex);
 var ds=nuove.map(function(x){return x.dat}).sort();
 res.innerHTML='<p>'+righe.length+' righe nel file: <b>'+nuove.length+' nuove</b>, '+presenti+' già presenti, '+scartate+' scartate (senza impianto o data).'+(nuove.length?' Date da '+FD(ds[0])+' a '+FD(ds[ds.length-1])+'.':'')+'</p>'+
 (nuove.length?'<ul class="p8-l">'+nuove.slice(0,6).map(function(x){return '<li><span class="p8-d">'+FD(x.dat)+'</span><span>'+E(x.imp)+' · '+(x.val==null?'(vuota)':fN(x.val))+(x.note?' · '+E(x.note):'')+'</span></li>'}).join('')+'</ul><p><button type="button" class="ghost mini" id="p8go">Importa '+nuove.length+' righe</button></p>':'');
+if(ign.length)res.insertAdjacentHTML('beforeend','<div><p class="p8-late">Attenzione: '+ign.length+' nomi di impianto non compaiono né nelle letture già salvate né nell’elenco impianti. Controlla che non siano errori di battitura prima di importare:</p><ul class="p8-l">'+ign.map(function(x){return '<li><span class="p8-d">'+x.n+' righe</span><span><b>'+E(x.k)+'</b>'+(x.sug?'<br><span class="muted">forse: '+E(x.sug)+'</span>':'')+'</span></li>'}).join('')+'</ul></div>');
 var go=document.getElementById('p8go');
 if(go)go.onclick=async function(){
 go.disabled=true;
@@ -268,6 +269,15 @@ if(typeof apri==='function')setTimeout(function(){apri('letture')},900);
 };
 }catch(e){res.textContent='Non riesco a leggere il file: '+(e&&e.message||e)}
 }
+function nn8(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/\([^)]*\)/g,' ').replace(/\b(NEGOZI|ACS|ENERGIA|GAS|MISURATORE\s*\d*|CONTATORE|NUOVO|PROD|PORD)\b/g,' ').replace(/^\s*VIA\s+/,'').replace(/[^A-Z0-9\/]+/g,' ').replace(/\s+/g,' ').trim()}
+function jac8(a,b){var x=a.split(' '),y=b.split(' '),i=0;x.forEach(function(t){if(y.indexOf(t)>=0)i++});return i/(x.length+y.length-i)}
+async function nomiIgnoti(nuove,ex){
+var imp=await PAG('impianti','indirizzo,nomi_alternativi'),known={},list=[];
+var add=function(n){var u=String(n||'').trim().toUpperCase();if(u&&!known[u]){known[u]=n;list.push(n)}};
+imp.forEach(function(r){add(r.indirizzo);(r.nomi_alternativi||[]).forEach(add)});
+ex.forEach(function(r){add(r.impianto)});
+var cnt={};nuove.forEach(function(x){var u=String(x.imp).trim().toUpperCase();if(!known[u])cnt[x.imp]=(cnt[x.imp]||0)+1});
+return Object.keys(cnt).map(function(k){var q=nn8(k),best=null,bs=0;list.forEach(function(c){var j=jac8(q,nn8(c));if(j>bs){bs=j;best=c}});return {k:k,n:cnt[k],sug:bs>=0.34?best:null}})}
 function lettPasso(){
 var lb=document.getElementById('lcBody');
 if(!lb||document.getElementById('p8imp'))return;
