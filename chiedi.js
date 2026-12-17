@@ -256,7 +256,7 @@ function monta(){
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&p.classList.contains('on'))chiudi()});
   var H=[];
   async function ia(q,w){
-    w.textContent='Sto elaborando la risposta con l’IA (può richiedere fino a 30 secondi)…';
+    w.textContent='Sto elaborando la risposta con l’IA (può richiedere fino a un minuto)…';
     try{
       var r=await sb.functions.invoke('chiedi-ia',{body:{q:q,h:H.slice(-3)}});
       var d=r&&r.data;
