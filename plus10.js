@@ -46,7 +46,7 @@ c.appendChild(b);
 /* ---------- ricerca unica e scheda stabile ---------- */
 var san=function(q){return q.replace(/[,()*%\\]/g,' ').replace(/\s+/g,' ').trim()};
 var SKIP={id:1,creato_il:1,aggiornato_il:1,creato_da:1};
-var corpo=function(r){return Object.keys(r).filter(function(k){return !SKIP[k]&&r[k]!=null&&r[k]!==''&&!(Array.isArray(r[k])&&!r[k].length)}).map(function(k){return k.replace(/_/g,' ')+': '+(Array.isArray(r[k])?r[k].join(', '):r[k])}).join('\n').slice(0,900)};
+var corpo=function(r){return Object.keys(r).filter(function(k){return !SKIP[k]&&r[k]!=null&&r[k]!==''&&!(Array.isArray(r[k])&&!r[k].length)}).map(function(k){return k.replace(/_/g,' ')+': '+(Array.isArray(r[k])?r[k].join(', '):(typeof r[k]==='object'?JSON.stringify(r[k]):r[k]))}).join('\n').slice(0,1500)};
 var TIPI=[
 {t:'impianti',nome:'Impianti',cols:['indirizzo','sintesi','building_manager','vie_servite'],lab:function(r){return r.indirizzo},sub:function(r){return [r.lotto,r.fornitore,r.stato].filter(Boolean).join(' · ')},imp:1},
 {t:'contratti',nome:'Contratti',cols:['nome','fornitore','note'],lab:function(r){return r.nome},sub:function(r){return [r.lotto,r.fornitore,r.stato].filter(Boolean).join(' · ')}},
@@ -54,6 +54,7 @@ var TIPI=[
 {t:'attivita',nome:'Attività',cols:['titolo','note'],lab:function(r){return r.titolo},sub:function(r){return [r.stato,r.scadenza?'scade il '+FD(r.scadenza):''].filter(Boolean).join(' · ')}},
 {t:'memoria',nome:'Memoria e appunti',cols:['titolo','testo','tag'],lab:function(r){return r.titolo},sub:function(r){return r.categoria||''}},
 {t:'contatti',nome:'Contatti',cols:['nome','ente','ruolo','note'],lab:function(r){return r.nome},sub:function(r){return [r.ruolo,r.ente].filter(Boolean).join(' · ')}},
+{t:'forniture',nome:'Forniture (PDR, POD, UL)',cols:['codice','ul','complesso','indirizzo','impianto','fornitore','oda'],lab:function(r){return r.codice+' · '+({gas:'gas PDR',luce:'luce POD',tlr:'teleriscaldamento',acqua:'acqua'}[r.tipo]||r.tipo)},sub:function(r){return [r.impianto,r.ul?'UL '+r.ul:'',r.fornitore].filter(Boolean).join(' · ')}},
 {t:'hub_testi',nome:'Hub (Legionella e altri)',cols:['etichetta','testo'],lab:function(r){return r.etichetta||r.sezione},sub:function(r){return [r.hub,r.sezione].filter(Boolean).join(' · ')}}
 ];
 function interroga(tab,cols,q,n){
@@ -64,7 +65,7 @@ var OV=null,STATO={res:null};
 function apriOv(){
 if(OV){OV.querySelector('input')&&OV.querySelector('input').focus();return}
 OV=document.createElement('div');OV.className='p10-ov';
-OV.innerHTML='<div class="p10-pn"><div class="p10-top"><input type="search" id="p10q" placeholder="Cerca in impianti, contratti, scadenze, attività, appunti, contatti…" autocomplete="off"><button type="button" class="ghost mini" id="p10h">Storico</button><button type="button" class="ghost mini" id="p10x">Chiudi</button></div><div id="p10b"><p class="muted">Scrivi almeno due lettere.</p></div></div>';
+OV.innerHTML='<div class="p10-pn"><div class="p10-top"><input type="search" id="p10q" placeholder="Cerca in impianti, contratti, scadenze, attività, appunti, contatti, PDR, POD…" autocomplete="off"><button type="button" class="ghost mini" id="p10h">Storico</button><button type="button" class="ghost mini" id="p10x">Chiudi</button></div><div id="p10b"><p class="muted">Scrivi almeno due lettere.</p></div></div>';
 document.body.appendChild(OV);
 OV.onclick=function(ev){if(ev.target===OV)chiudi()};
 document.getElementById('p10x').onclick=chiudi;document.getElementById('p10h').onclick=storicoVista;
