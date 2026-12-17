@@ -270,14 +270,14 @@ var F=await tuttiF(),ri=await sb.from('impianti').select('id,indirizzo,lotto,pdr
 if(!document.getElementById('p10b'))return;
 var sez=function(t,a,f,m){return a.length?'<div class="p10-g">'+t+' ('+a.length+')</div><ul class="p8-l">'+a.slice(0,m||40).map(function(x){return '<li>'+f(x)+'</li>'}).join('')+'</ul>'+(a.length>(m||40)?'<p class="muted">… e altri '+(a.length-(m||40))+'</p>':''):''};
 var cnt=function(t){return F.filter(function(x){return x.tipo===t}).length};
-var senzaPdr=I.filter(function(i){return !i.pdr&&i.lotto!=='TLR'});
+var senzaPdr=I.filter(function(i){return !i.pdr&&/^lotto\s*[12]$/i.test(String(i.lotto||'').trim())});
 var nc=F.filter(function(x){return !x.impianto_id});
 var ncT=function(t){return nc.filter(function(x){return x.tipo===t})};
-var scad=F.filter(function(x){return (x.tipo==='gas'||x.tipo==='luce')&&x.fine&&String(x.fine).slice(0,10)<og});
+var scad=F.filter(function(x){return (x.tipo==='gas'||x.tipo==='luce')&&x.fine&&String(x.fine).slice(0,10)<og&&!/^no$/i.test(String(x.attivo||'').trim())});
 var gasI={};F.forEach(function(x){if(x.tipo==='gas'&&x.impianto_id)(gasI[x.impianto_id]=gasI[x.impianto_id]||[]).push(x.codice)});
 var incoer=I.filter(function(i){var c=gasI[i.id];return c&&c.some(function(k){return String(i.pdr||'').indexOf(k)<0})});
 b.innerHTML='<p><button type="button" class="ghost mini" id="p10bk">← Indietro</button></p><h3 style="margin:.2rem 0">Controllo forniture</h3><p class="muted" style="margin:.1rem 0">Forniture in archivio: gas '+cnt('gas')+', luce '+cnt('luce')+', teleriscaldamento '+cnt('tlr')+', acqua '+cnt('acqua')+'. Impianti: '+I.length+'.</p>'+
-sez('Impianti senza PDR (esclusi TLR)',senzaPdr,function(i){return '<span><b>'+E(i.indirizzo)+'</b> <span class="muted">'+E(i.lotto||'')+'</span></span>'})+
+sez('Impianti centralizzati (Lotto 1 e 2) senza PDR',senzaPdr,function(i){return '<span><b>'+E(i.indirizzo)+'</b> <span class="muted">'+E(i.lotto||'')+'</span></span>'})+
 sez('PDR dell’impianto diverso da quello nelle forniture gas',incoer,function(i){return '<span><b>'+E(i.indirizzo)+'</b> <span class="muted">scheda: '+E(i.pdr||'vuoto')+' · forniture: '+E(gasI[i.id].join(', '))+'</span></span>'})+
 sez('Forniture gas senza impianto',ncT('gas'),function(x){return '<span><b>'+E(x.codice)+'</b> <span class="muted">'+E([x.impianto,x.ul].filter(Boolean).join(' · '))+'</span></span>'})+
 sez('Teleriscaldamento senza impianto',ncT('tlr'),function(x){return '<span><b>'+E(x.codice)+'</b> <span class="muted">'+E([x.impianto,x.complesso,x.indirizzo].filter(Boolean).join(' · '))+'</span></span>'})+
