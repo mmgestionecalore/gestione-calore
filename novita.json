@@ -1,5 +1,16 @@
 [
   {
+    "id": 2026121702,
+    "data": "2026-12-17",
+    "titolo": "Forniture: PDR, POD e contratti",
+    "voci": [
+      "Nella scheda di ogni impianto trovi il riquadro «Forniture e contratti»: PDR del gas, POD della luce, POD del teleriscaldamento e stacchi dell’acqua, con UL, distributore e fornitore.",
+      "Per gas e luce vedi il contratto in corso (fornitore, date, ODA), lo storico dei contratti, la classe del contatore, le potenze e il consumo del primo semestre 2025.",
+      "I PDR doppi trovati nel vecchio elenco (Costalovara 1, Troilo 14, Palermo 15) sono stati corretti con quelli del file aggiornato.",
+      "Cerca un PDR, un POD o un codice UL dalla ricerca generale: trovi subito a quale impianto appartiene."
+    ]
+  },
+  {
     "id": 20261217,
     "data": "2026-12-17",
     "titolo": "Novità di questa versione",
