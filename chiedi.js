@@ -221,6 +221,7 @@ function rispondi(q){
 }
 
 function soloNome(q){var qt=toks(q);if(qt.length>4||!D)return false;var f=fold(q);if(/(consum|lettur|contator|quant|perch|quando|confront|differenz|media|storic|stagion|come )/.test(f))return false;var p=trova(f,qt);return p.length>0&&p.length<=6}
+function fmt(s){return esc(s).split('\n').map(function(l){l=l.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');if(/^\s*#{1,6}\s+/.test(l))return'<div class="chx-t" style="margin-top:8px">'+l.replace(/^\s*#{1,6}\s+/,'')+'</div>';if(/^\s*[-*]\s+/.test(l))return'<div style="padding-left:14px;text-indent:-10px">• '+l.replace(/^\s*[-*]\s+/,'')+'</div>';if(/^\s*-{3,}\s*$/.test(l))return'<hr style="border:0;border-top:1px solid #4a2c18;margin:6px 0">';return l===''?'<div style="height:6px"></div>':'<div>'+l+'</div>'}).join('')}
 var ES2=['Quanto ha consumato Bottoni 15/17 nelle ultime stagioni?','Quali contratti scadono nei prossimi mesi?','Quali impianti hanno consumato molto di più dell’anno scorso?'];
 var CSS='.chx-fab{position:fixed;right:18px;bottom:18px;z-index:900;background:#ff8a1f;color:#1b110b;border:0;border-radius:999px;padding:11px 18px;font:600 14px/1 inherit;box-shadow:0 4px 16px rgba(0,0,0,.35);cursor:pointer;display:flex;gap:8px;align-items:center}.chx-fab:hover{background:#ffa34d}'+
 '.chx-p{position:fixed;right:18px;bottom:18px;z-index:901;width:min(460px,calc(100vw - 24px));max-height:min(78vh,720px);background:#1f130b;color:#fdebd3;border:1px solid #6b3d1c;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.5);display:none;flex-direction:column;overflow:hidden}.chx-p.on{display:flex}'+
@@ -262,7 +263,7 @@ function monta(){
       if(r&&r.error&&!d){var m='';try{var j=await r.error.context.json();m=j&&j.error||''}catch(x){}throw new Error(m||r.error.message||'errore')}
       if(d&&d.error)throw new Error(d.error);
       var raw=d&&d.answer||'';
-      w.outerHTML='<div class="chx-a">'+esc(raw).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>')+'<div class="chx-no" style="margin-top:8px;font-size:11px">Risposta generata da IA (Google Gemini) sui dati dell’app: verifica sempre i numeri importanti.</div></div>';
+      w.outerHTML='<div class="chx-a">'+fmt(raw)+'<div class="chx-no" style="margin-top:8px;font-size:11px">Risposta generata da IA (Google Gemini) sui dati dell’app: verifica sempre i numeri importanti.</div></div>';
       H.push({q:q,a:raw.slice(0,500)});if(H.length>4)H.shift();
     }catch(er){w.outerHTML='<div class="chx-a chx-no">IA non disponibile: '+esc(er&&er.message||er)+'. <button type="button" data-ai="'+esc(q)+'">Riprova</button> <button type="button" data-rule="'+esc(q)+'">Rispondi dai dati (senza IA)</button> <button type="button" data-doc="'+esc(q)+'">Cerca nei documenti (Consulente normativo)</button></div>'}
     b.scrollTop=b.scrollHeight;
