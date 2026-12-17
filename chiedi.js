@@ -220,6 +220,8 @@ function rispondi(q){
   return null;
 }
 
+function soloNome(q){var qt=toks(q);if(qt.length>4||!D)return false;var f=fold(q);if(/(consum|lettur|contator|quant|perch|quando|confront|differenz|media|storic|stagion|come )/.test(f))return false;var p=trova(f,qt);return p.length>0&&p.length<=6}
+var ES2=['Quanto ha consumato Bottoni 15/17 nelle ultime stagioni?','Quali contratti scadono nei prossimi mesi?','Quali impianti hanno consumato molto di più dell’anno scorso?'];
 var CSS='.chx-fab{position:fixed;right:18px;bottom:18px;z-index:900;background:#ff8a1f;color:#1b110b;border:0;border-radius:999px;padding:11px 18px;font:600 14px/1 inherit;box-shadow:0 4px 16px rgba(0,0,0,.35);cursor:pointer;display:flex;gap:8px;align-items:center}.chx-fab:hover{background:#ffa34d}'+
 '.chx-p{position:fixed;right:18px;bottom:18px;z-index:901;width:min(460px,calc(100vw - 24px));max-height:min(78vh,720px);background:#1f130b;color:#fdebd3;border:1px solid #6b3d1c;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.5);display:none;flex-direction:column;overflow:hidden}.chx-p.on{display:flex}'+
 '.chx-h{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#2a190d;border-bottom:1px solid #4a2c18;font-weight:700}.chx-h button{background:none;border:0;color:#fdebd3;font-size:20px;cursor:pointer;line-height:1}'+
@@ -243,7 +245,7 @@ function monta(){
   p.innerHTML='<div class="chx-h"><span>Chiedi all’app</span><button type="button" aria-label="Chiudi" id="chx-x">×</button></div><div class="chx-b" id="chx-b"></div><form class="chx-in" id="chx-f"><input id="chx-i" type="text" placeholder="Es. quanti alloggi ha il Lotto 2?" autocomplete="off" aria-label="Domanda"><button type="submit">Chiedi</button></form>';
   document.body.appendChild(fab);document.body.appendChild(p);
   var b=p.querySelector('#chx-b'),inp=p.querySelector('#chx-i');
-  function intro(){b.innerHTML='<div class="chx-no">Scrivi una domanda sui dati dell’app: impianti, alloggi (UI), caldaie, potenze, scadenze, attività, segnalazioni. Rispondo subito, senza inviare nulla all’esterno.</div><div class="chx-ex">'+ES.map(function(x){return'<button type="button" data-q="'+esc(x)+'">'+esc(x)+'</button>'}).join('')+'</div>'}
+  function intro(){b.innerHTML='<div class="chx-no">Scrivi una domanda sui dati dell’app: impianti, alloggi (UI), caldaie, potenze, scadenze, attività, segnalazioni. Puoi scrivere come parleresti a una persona, anche su consumi e letture. Le domande libere sono elaborate dall’IA Google Gemini con i dati dell’app (può servire qualche secondo); Excel, simulazioni e il solo nome di un impianto restano nel browser.</div><div class="chx-ex">'+ES.map(function(x){return'<button type="button" data-q="'+esc(x)+'">'+esc(x)+'</button>'}).join('')+ES2.map(function(x){return'<button type="button" data-q="'+esc(x)+'" data-ia="1">'+esc(x)+'</button>'}).join('')+'</div>'}
   intro();
   function apri(){p.classList.add('on');fab.style.display='none';inp.focus();carica()}
   function chiudi(){p.classList.remove('on');fab.style.display=''}
@@ -253,7 +255,7 @@ function monta(){
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&p.classList.contains('on'))chiudi()});
   var H=[];
   async function ia(q,w){
-    w.textContent='Chiedo all’IA…';
+    w.textContent='Sto elaborando la risposta con l’IA (può richiedere fino a 30 secondi)…';
     try{
       var r=await sb.functions.invoke('chiedi-ia',{body:{q:q,h:H.slice(-3)}});
       var d=r&&r.data;
@@ -262,10 +264,10 @@ function monta(){
       var raw=d&&d.answer||'';
       w.outerHTML='<div class="chx-a">'+esc(raw).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>')+'<div class="chx-no" style="margin-top:8px;font-size:11px">Risposta generata da IA (Google Gemini) sui dati dell’app: verifica sempre i numeri importanti.</div></div>';
       H.push({q:q,a:raw.slice(0,500)});if(H.length>4)H.shift();
-    }catch(er){w.outerHTML='<div class="chx-a chx-no">IA non disponibile: '+esc(er&&er.message||er)+'. <button type="button" data-ai="'+esc(q)+'">Riprova</button> <button type="button" data-doc="'+esc(q)+'">Cerca nei documenti (Consulente normativo)</button></div>'}
+    }catch(er){w.outerHTML='<div class="chx-a chx-no">IA non disponibile: '+esc(er&&er.message||er)+'. <button type="button" data-ai="'+esc(q)+'">Riprova</button> <button type="button" data-rule="'+esc(q)+'">Rispondi dai dati (senza IA)</button> <button type="button" data-doc="'+esc(q)+'">Cerca nei documenti (Consulente normativo)</button></div>'}
     b.scrollTop=b.scrollHeight;
   }
-  async function chiedi(q){
+  async function chiedi(q,forza){
     q=(q||'').trim();if(!q)return;
     if(b.querySelector('.chx-ex'))b.innerHTML='';
     b.insertAdjacentHTML('beforeend','<div class="chx-q">'+esc(q)+'</div><div class="chx-a chx-w">Cerco…</div>');
@@ -274,7 +276,7 @@ function monta(){
       await carica();
       if(/\b(excel|xlsx|foglio di calcolo)\b/.test(fold(q))){w.outerHTML=scaricaXL(LASTSIM?'sim':'imp');b.scrollTop=b.scrollHeight;return}
       var calc=/(considerando|se sono|per ogni|ad alloggio|per alloggio|a alloggio|radiator|moltiplic|calcol|stima|percentuale|media|rapporto|differenza|perche|come mai|confront|quanto costa|in totale per)/.test(fold(q));
-      var fu=H.length&&/(non mi sembra|non ci sono|mancano|manca|sbagli|non torna|incomplet|continua|prosegui|gli altri|completa)/.test(fold(q));var sim=/\d\s+[a-z]+\s+(per|ad|a|in)\s+(ogni\s+)?alloggi?o?\b/.test(fold(q));var h=((calc&&!sim)||fu)?null:rispondi(q);
+      var fu=H.length&&/(non mi sembra|non ci sono|mancano|manca|sbagli|non torna|incomplet|continua|prosegui|gli altri|completa)/.test(fold(q));var sim=/\d\s+[a-z]+\s+(per|ad|a|in)\s+(ogni\s+)?alloggi?o?\b/.test(fold(q));var h=(forza||sim||soloNome(q))?rispondi(q):null;
       if(h){w.outerHTML=h;H.push({q:q,a:h.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').slice(0,500)});if(H.length>4)H.shift();b.scrollTop=b.scrollHeight;return}
       await ia(q,w);return;
     }catch(e){w.outerHTML='<div class="chx-a chx-no">Errore: '+esc(e&&e.message||e)+'</div>'}
@@ -283,11 +285,12 @@ function monta(){
   p.querySelector('#chx-f').onsubmit=function(e){e.preventDefault();var q=inp.value;inp.value='';chiedi(q)};
   p.addEventListener('click',function(e){
     var t=e.target.closest('button,a');if(!t)return;
-    if(t.dataset.q){e.preventDefault();chiedi(t.dataset.q);return}
+    if(t.dataset.q){e.preventDefault();chiedi(t.dataset.q,!t.dataset.ia);return}
     if(t.classList.contains('chx-lk')){e.preventDefault();var r=D&&D.imp.find(function(x){return String(x.id)===t.dataset.id});if(r&&typeof scheda==='function'){chiudi();scheda(r)}return}
     if(t.dataset.xl){e.preventDefault();var xh=scaricaXL(t.dataset.xl);b.insertAdjacentHTML('beforeend',xh);b.scrollTop=b.scrollHeight;return}
     if(t.dataset.ai){var qq=t.dataset.ai;t.disabled=true;b.insertAdjacentHTML('beforeend','<div class="chx-a chx-w">…</div>');ia(qq,b.lastElementChild);return}
-    if(t.dataset.doc){
+    if(t.dataset.rule){var rh=rispondi(t.dataset.rule);b.insertAdjacentHTML('beforeend',rh||'<div class="chx-a chx-no">Dai dati non riesco a rispondere a questa domanda.</div>');b.scrollTop=b.scrollHeight;return}
+if(t.dataset.doc){
       var q=t.dataset.doc,nav=[].slice.call(document.querySelectorAll('#nav button,#nav a')).find(function(x){return /normativa/i.test(x.textContent)});
       if(nav){chiudi();nav.click();setTimeout(function(){var c=document.getElementById('nrcons');if(c)c.click();setTimeout(function(){var i=document.querySelector('.cx-q'),g=document.querySelector('.cx-go');if(i&&g){i.value=q;g.click()}},500)},900)}
     }
