@@ -42,7 +42,7 @@ async function passo(){
 if(busy)return;
 var h=location.hash||'';
 if(h.indexOf('#impianti/')!==0)return;
-var kv=document.querySelector('#main dl.kv');if(!kv)return;
+var kv=document.querySelector('dl.kv');if(!kv)return;
 if(document.getElementById('p11f')&&last===h)return;
 busy=1;
 try{
@@ -55,15 +55,14 @@ last=h;if(!imp)return;
 var r=await sb.from('forniture').select('*').eq('impianto_id',imp.id).order('tipo').order('codice');
 var L=r.data||[];if(!L.length)return;
 var by={};L.forEach(function(f){(by[f.tipo]=by[f.tipo]||[]).push(f)});
-var c=document.createElement('div');c.id='p11f';c.className='card p11';
+var c=document.createElement('div');c.id='p11f';c.className='p11';c.style.cssText='margin:.8rem 0;padding:.6rem 0;border-top:1px solid rgba(160,120,90,.5)';
 c.innerHTML='<h3 class="ch">Forniture e contratti <span class="muted">('+L.length+')</span></h3>'+ORD.filter(function(t){return by[t]}).map(function(t){return '<div class="t">'+TIT[t]+' ('+by[t].length+')</div>'+by[t].map(riga).join('')}).join('')+'<p class="muted" style="font-size:11px;margin-top:.5rem">Fonte: file Elenco PDR/POD e liste UL (dicembre 2026). Per la modifica dei dati usa la ricerca generale.</p>';
-var anchor=kv.closest('.card')||kv.parentElement;
-anchor.parentNode.insertBefore(c,anchor.nextSibling);
+kv.parentNode.insertBefore(c,kv.nextSibling);
 }catch(e){}finally{busy=0}
 }
 var main=document.getElementById('main'),pend=0;
-if(main)new MutationObserver(function(){if(!pend){pend=1;setTimeout(function(){pend=0;passo()},400)}}).observe(main,{childList:true,subtree:true});
-window.addEventListener('hashchange',function(){last=''});
+new MutationObserver(function(){if(!pend){pend=1;setTimeout(function(){pend=0;passo()},400)}}).observe(document.body,{childList:true,subtree:true});
+window.addEventListener('hashchange',function(){last='';var o=document.getElementById('p11f');if(o)o.remove()});
 passo();
 }catch(e){try{console.error('plus11',e)}catch(_){}}
 })();
