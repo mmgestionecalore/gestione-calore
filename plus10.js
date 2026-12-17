@@ -349,10 +349,10 @@ Object.keys(S).forEach(function(k){
 var a=S[k].sort(function(p,q){return p.d.localeCompare(q.d)});if(a.length<5)return;
 var iv=[];
 for(var i=1;i<a.length;i++){var gg=sommaGG(a[i-1].d,a[i].d),dl=a[i].v-a[i-1].v,gn=diffG(a[i].d,a[i-1].d);iv.push({d:a[i].d,da:a[i-1].d,dl:dl,gg:gg,gn:gn})}
-var last=iv[iv.length-1];if(!last||last.gn<2||diffG(og,last.d)>120)return;
+var last=iv[iv.length-1];if(!last||last.gn<2||last.gn>75||diffG(og,last.d)>120)return;
 var p=k.split('|'),nome=p[1],att=p[2];
 if(last.dl<0){neg.push({n:nome,att:att,d:last.d,dl:last.dl});return}
-var prev=iv.slice(0,-1).filter(function(x){return x.dl>=0&&x.gg>=15&&x.gn>=3}).map(function(x){return x.dl/x.gg});
+var prev=iv.slice(0,-1).filter(function(x){return x.dl>=0&&x.gg>=15&&x.gn>=3&&x.gn<=75}).map(function(x){return x.dl/x.gg});
 if(prev.length<3||last.gg<15)return;
 var m=med(prev);if(!(m>0))return;
 var rate=last.dl/last.gg,rt=rate/m;
