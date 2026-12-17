@@ -2,7 +2,7 @@
 (function(){
 try{
 var css=document.createElement('style');
-css.textContent='.p10-fab{position:fixed;right:14px;bottom:80px;z-index:9000;width:46px;height:46px;border-radius:50%;border:1px solid #ffc247;background:#3a1c10;color:#ffc247;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:0}.p10-ov{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:99990;display:flex;align-items:flex-start;justify-content:center;padding:4vh 10px}.p10-pn{background:#2b1a10;color:#f4e9dd;border:1px solid #ffc247;border-radius:12px;width:100%;max-width:660px;max-height:90vh;overflow:auto;padding:.9rem 1rem}.p10-pn input[type=search]{width:100%;box-sizing:border-box;font-size:16px}.p10-g{margin:.7rem 0 .2rem;font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.7}.p10-r{padding:.45rem .2rem;border-bottom:1px solid rgba(160,120,90,.35);cursor:pointer}.p10-r b{display:block}.p10-r .muted{font-size:12px;opacity:.75}.p10-r pre{white-space:pre-wrap;font:inherit;font-size:12px;margin:.4rem 0 0;opacity:.9}.p10-top{display:flex;justify-content:space-between;gap:.5rem;margin-bottom:.5rem}.p10-top button{width:auto}.p10-kv{display:grid;grid-template-columns:9rem 1fr;gap:.2rem .6rem;font-size:13px}.p10-kv span:nth-child(odd){opacity:.7}@media print{.p10-fab,.p10-csv{display:none!important}}';
+css.textContent='.p10-fab{position:fixed;right:14px;bottom:80px;z-index:9000;width:46px;height:46px;border-radius:50%;border:1px solid #ffc247;background:#3a1c10;color:#ffc247;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:0}.p10-ov{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:99990;display:flex;align-items:flex-start;justify-content:center;padding:4vh 10px}.p10-pn{background:#2b1a10;color:#f4e9dd;border:1px solid #ffc247;border-radius:12px;width:100%;max-width:660px;max-height:90vh;overflow:auto;padding:.9rem 1rem}.p10-pn input[type=search]{width:100%;box-sizing:border-box;font-size:16px}.p10-g{margin:.7rem 0 .2rem;font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.7}.p10-r{padding:.45rem .2rem;border-bottom:1px solid rgba(160,120,90,.35);cursor:pointer}.p10-r b{display:block}.p10-r .muted{font-size:12px;opacity:.75}.p10-r pre{white-space:pre-wrap;font:inherit;font-size:12px;margin:.4rem 0 0;opacity:.9}.p10-top{display:flex;justify-content:space-between;gap:.5rem;margin-bottom:.5rem}.p10-top button{width:auto}.p10-kv{display:grid;grid-template-columns:9rem 1fr;gap:.2rem .6rem;font-size:13px}.p10-kv span:nth-child(odd){opacity:.7}.p10-top{flex-wrap:wrap}.p10-top input[type=search]{flex:1 1 100%}.p10-dt{margin-top:.4rem;padding-left:.4rem;border-left:2px solid rgba(255,194,71,.5)}@media print{.p10-fab,.p10-csv{display:none!important}}';
 document.head.appendChild(css);
 var E=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
 var FD=function(s){if(!s)return '–';var p=String(s).slice(0,10).split('-');return p[2]+'/'+p[1]+'/'+p[0]};
@@ -65,10 +65,10 @@ var OV=null,STATO={res:null};
 function apriOv(){
 if(OV){OV.querySelector('input')&&OV.querySelector('input').focus();return}
 OV=document.createElement('div');OV.className='p10-ov';
-OV.innerHTML='<div class="p10-pn"><div class="p10-top"><input type="search" id="p10q" placeholder="Cerca in impianti, contratti, scadenze, attività, appunti, contatti, PDR, POD…" autocomplete="off"><button type="button" class="ghost mini" id="p10k">Controllo forniture</button><button type="button" class="ghost mini" id="p10f">CSV forniture</button><button type="button" class="ghost mini" id="p10h">Storico</button><button type="button" class="ghost mini" id="p10x">Chiudi</button></div><div id="p10b"><p class="muted">Scrivi almeno due lettere.</p></div></div>';
+OV.innerHTML='<div class="p10-pn"><div class="p10-top"><input type="search" id="p10q" placeholder="Cerca in impianti, contratti, scadenze, attività, appunti, contatti, PDR, POD…" autocomplete="off"><button type="button" class="ghost mini" id="p10r">Fornitori</button><button type="button" class="ghost mini" id="p10c2">Consumi anomali</button><button type="button" class="ghost mini" id="p10k">Controllo forniture</button><button type="button" class="ghost mini" id="p10f">CSV forniture</button><button type="button" class="ghost mini" id="p10h">Storico</button><button type="button" class="ghost mini" id="p10x">Chiudi</button></div><div id="p10b"><p class="muted">Scrivi almeno due lettere.</p></div></div>';
 document.body.appendChild(OV);
 OV.onclick=function(ev){if(ev.target===OV)chiudi()};
-document.getElementById('p10x').onclick=chiudi;document.getElementById('p10h').onclick=storicoVista;document.getElementById('p10k').onclick=controlloForniture;document.getElementById('p10f').onclick=function(){fornitureCsv(this)};
+document.getElementById('p10x').onclick=chiudi;document.getElementById('p10h').onclick=storicoVista;document.getElementById('p10k').onclick=controlloForniture;document.getElementById('p10r').onclick=rubrica;document.getElementById('p10c2').onclick=consumiAnomali;document.getElementById('p10f').onclick=function(){fornitureCsv(this)};
 var q=document.getElementById('p10q'),tm=0;q.focus();
 q.oninput=function(){clearTimeout(tm);tm=setTimeout(function(){risultati(q.value)},300)};
 }
@@ -197,7 +197,7 @@ if(typeof modoOff!=='undefined'&&modoOff)return;
 var n=document.createElement('div');n.className='card';n.id='p10n';n.innerHTML='<p class="muted">Controllo le novità…</p>';
 var c=document.createElement('div');c.className='card';c.id='p10c';c.innerHTML='<p class="muted">Controllo i contratti…</p>';
 var sd=document.createElement('div');sd.className='card';sd.id='p10s';sd.innerHTML='<p class="muted">Controllo le scadenze…</p>';
-g.parentNode.insertBefore(n,g);g.parentNode.insertBefore(c,g);g.parentNode.insertBefore(sd,g);scaduteCard(sd).catch(function(){sd.remove()});
+g.parentNode.insertBefore(n,g);g.parentNode.insertBefore(c,g);g.parentNode.insertBefore(sd,g);var pr=document.createElement('div');pr.className='card';pr.id='p10p';pr.innerHTML='<p class="muted">Controllo le priorità…</p>';g.parentNode.insertBefore(pr,n);prioritaCard(pr).catch(function(){pr.remove()});scaduteCard(sd).catch(function(){sd.remove()});
 novitaCard(n).catch(function(){n.remove()});contrattiCard(c).catch(function(){c.remove()});
 }
 function schedaPasso(){
@@ -285,6 +285,87 @@ sez('Teleriscaldamento senza impianto',ncT('tlr'),function(x){return '<span><b>'
 sez('Contratti gas e luce scaduti',scad,function(x){return '<span class="p8-d p8-late">'+FD(x.fine)+'</span><span><b>'+E(x.codice)+'</b> <span class="muted">'+E([TF[x.tipo],x.impianto||x.ul,x.fornitore].filter(Boolean).join(' · '))+'</span></span>'},25);
 document.getElementById('p10bk').onclick=function(){risultati(document.getElementById('p10q').value)};
 }catch(e){b.innerHTML='<p class="muted">Controllo non riuscito.</p>'}
+}
+/* ---------- priorità, rubrica fornitori, consumi anomali ---------- */
+async function prioritaCard(box){
+var og=OGGI(),lim=addD(og,7);
+var a=await sb.from('scadenze').select('titolo,data,impianto').eq('fatto',false).gte('data',og).lte('data',lim).order('data');
+var t=await sb.from('attivita').select('titolo,scadenza,priorita').eq('stato','Da fare').gte('scadenza',og).lte('scadenza',lim).order('scadenza');
+var f=await sb.from('impianti').select('indirizzo,fermo_dal,rimessa_prevista,stato').not('fermo_dal','is',null).lte('fermo_dal',addD(og,-30)).order('fermo_dal');
+var A=a.data||[],T=t.data||[],F=f.data||[];
+if(!A.length&&!T.length&&!F.length){box.remove();return}
+var tx=function(s){var g=diffG(String(s).slice(0,10),og);return g===0?'oggi':g===1?'domani':'tra '+g+' giorni'};
+var sez=function(h,arr,fn){return arr.length?'<div class="p10-g">'+h+' ('+arr.length+')</div><ul class="p8-l">'+arr.slice(0,8).map(function(x){return '<li>'+fn(x)+'</li>'}).join('')+'</ul>'+(arr.length>8?'<p class="muted">… e altri '+(arr.length-8)+'</p>':''):''};
+box.innerHTML='<h3 class="ch">Da tenere d’occhio <span class="muted">(prossimi 7 giorni)</span></h3>'+
+sez('Scadenze',A,function(x){return '<span class="p8-d">'+FD(x.data)+'</span><span><b>'+E(x.titolo)+'</b> <span class="muted">'+E(x.impianto||'')+' · '+tx(x.data)+'</span></span>'})+
+sez('Attività da fare',T,function(x){return '<span class="p8-d">'+FD(x.scadenza)+'</span><span><b>'+E(x.titolo)+'</b> <span class="muted">'+E(x.priorita||'')+' · '+tx(x.scadenza)+'</span></span>'})+
+sez('Impianti fermi da più di 30 giorni',F,function(x){var g=diffG(og,String(x.fermo_dal).slice(0,10));return '<span class="p8-d p8-late">'+FD(x.fermo_dal)+'</span><span><b>'+E(x.indirizzo)+'</b> <span class="muted">fermo da '+g+' giorni'+(x.rimessa_prevista?' · rimessa prevista '+FD(x.rimessa_prevista):'')+'</span></span>'});
+}
+async function tuttiP(tab,cols,ord){var out=[],i=0;for(;;){var r=await sb.from(tab).select(cols).order(ord).range(i,i+999);if(r.error)throw r.error;out=out.concat(r.data||[]);if((r.data||[]).length<1000)break;i+=1000}return out}
+async function rubrica(){
+var b=document.getElementById('p10b');if(!b)return;
+b.innerHTML='<p class="muted">Carico i fornitori…</p>';
+try{
+var rs=await Promise.all([sb.from('contratti').select('nome,lotto,fornitore,scadenza,stato'),sb.from('impianti').select('indirizzo,lotto,fornitore'),tuttiF()]);
+if(!document.getElementById('p10b'))return;
+var M={},K=function(s){return String(s||'').replace(/\s+/g,' ').trim().toUpperCase()};
+var get=function(n){var k=K(n);if(!k)return null;return M[k]||(M[k]={n:String(n).trim(),c:[],i:[],f:{}})};
+(rs[0].data||[]).forEach(function(x){var m=get(x.fornitore);if(m)m.c.push(x)});
+(rs[1].data||[]).forEach(function(x){var m=get(x.fornitore);if(m)m.i.push(x)});
+rs[2].forEach(function(x){var m=get(x.fornitore);if(m)m.f[x.tipo]=(m.f[x.tipo]||0)+1});
+var L=Object.keys(M).map(function(k){return M[k]}).sort(function(a,b){return (b.c.length+b.i.length)-(a.c.length+a.i.length)||a.n.localeCompare(b.n)});
+b.innerHTML='<p><button type="button" class="ghost mini" id="p10bk">← Indietro</button></p><div class="p10-g">Fornitori e appaltatori ('+L.length+') — tocca un nome</div>'+L.map(function(m,j){var f=Object.keys(m.f).map(function(t){return m.f[t]+' '+(TF[t]||t)}).join(', ');return '<div class="p10-r" data-j="'+j+'"><b>'+E(m.n)+'</b><span class="muted">'+m.c.length+' contratti · '+m.i.length+' impianti'+(f?' · forniture: '+E(f):'')+'</span></div>'}).join('');
+document.getElementById('p10bk').onclick=function(){risultati(document.getElementById('p10q').value)};
+b.onclick=async function(ev){
+var el=ev.target.closest('.p10-r');if(!el)return;
+if(ev.target.closest('.p10-dt'))return;
+var old=el.querySelector('.p10-dt');if(old){old.remove();return}
+var m=L[+el.dataset.j],og=OGGI();
+var d=document.createElement('div');d.className='p10-dt';d.style.fontSize='12px';d.innerHTML='<p class="muted">Carico…</p>';el.appendChild(d);
+var ct=await sb.from('contatti').select('*').ilike('ente','%'+san(m.n).slice(0,40)+'%').limit(8).then(function(r){return r.data||[]},function(){return []});
+if(!d.isConnected)return;
+var h='';
+if(m.c.length)h+='<div class="p10-g">Contratti</div>'+m.c.map(function(c){var s=c.scadenza?String(c.scadenza).slice(0,10):'';return '<div>• '+E(c.nome)+' <span class="muted">'+E([c.lotto,c.stato,s?'scade '+FD(s)+(s<og?' (scaduto)':''):''].filter(Boolean).join(' · '))+'</span></div>'}).join('');
+if(m.i.length)h+='<div class="p10-g">Impianti ('+m.i.length+')</div><div class="muted">'+E(m.i.slice(0,25).map(function(x){return x.indirizzo}).join(', '))+(m.i.length>25?' …':'')+'</div>';
+if(ct.length)h+='<div class="p10-g">Contatti</div>'+ct.map(function(c){return '<div>• '+E(c.nome)+' <span class="muted">'+E([c.ruolo,c.email,c.telefono||c.tel||c.cellulare].filter(Boolean).join(' · '))+'</span></div>'}).join('');
+d.innerHTML=h||'<p class="muted">Nessun dettaglio collegato.</p>';
+};
+}catch(e){b.innerHTML='<p class="muted">Rubrica non disponibile.</p>'}
+}
+async function consumiAnomali(){
+var b=document.getElementById('p10b');if(!b)return;
+b.innerHTML='<p class="muted">Analizzo le letture rispetto ai gradi giorno…</p>';
+try{
+var rs=await Promise.all([tuttiP('letture','lista,impianto,attivita,lettura,data','data'),tuttiP('gradi_giorno_storico','giorno,gg','giorno'),tuttiP('gradi_giorno','giorno,t_media','giorno')]);
+if(!document.getElementById('p10b'))return;
+var GG={};rs[2].forEach(function(x){if(x.t_media!=null)GG[String(x.giorno).slice(0,10)]=Math.max(0,20-Number(x.t_media))});
+rs[1].forEach(function(x){if(x.gg!=null)GG[String(x.giorno).slice(0,10)]=Number(x.gg)});
+var og=OGGI(),S={};
+rs[0].forEach(function(r){if(r.lettura==null||!r.data)return;var k=r.lista+'|'+r.impianto+'|'+r.attivita;(S[k]=S[k]||[]).push({d:String(r.data).slice(0,10),v:Number(r.lettura)})});
+var sommaGG=function(a,b2){var s=0,t=addD(a,1),n=0;while(t<=b2&&n<800){s+=GG[t]||0;t=addD(t,1);n++}return s};
+var med=function(a){var x=a.slice().sort(function(p,q){return p-q}),m=Math.floor(x.length/2);return x.length%2?x[m]:(x[m-1]+x[m])/2};
+var out=[],neg=[];
+Object.keys(S).forEach(function(k){
+var a=S[k].sort(function(p,q){return p.d.localeCompare(q.d)});if(a.length<5)return;
+var iv=[];
+for(var i=1;i<a.length;i++){var gg=sommaGG(a[i-1].d,a[i].d),dl=a[i].v-a[i-1].v,gn=diffG(a[i].d,a[i-1].d);iv.push({d:a[i].d,da:a[i-1].d,dl:dl,gg:gg,gn:gn})}
+var last=iv[iv.length-1];if(!last||last.gn<2||diffG(og,last.d)>120)return;
+var p=k.split('|'),nome=p[1],att=p[2];
+if(last.dl<0){neg.push({n:nome,att:att,d:last.d,dl:last.dl});return}
+var prev=iv.slice(0,-1).filter(function(x){return x.dl>=0&&x.gg>=15&&x.gn>=3}).map(function(x){return x.dl/x.gg});
+if(prev.length<3||last.gg<15)return;
+var m=med(prev);if(!(m>0))return;
+var rate=last.dl/last.gg,rt=rate/m;
+if(rt>1.6||rt<0.4)out.push({n:nome,att:att,d:last.d,da:last.da,dl:last.dl,gg:last.gg,rt:rt,m:m});
+});
+out.sort(function(x,y){return Math.abs(Math.log(y.rt))-Math.abs(Math.log(x.rt))});
+var un=function(att){var u=/\[(\w+)\]/.exec(att);return u?' '+u[1]:''};
+var tipo=function(att){return /CH4/i.test(att)?'gas':'calore'};
+b.innerHTML='<p><button type="button" class="ghost mini" id="p10bk">← Indietro</button></p><h3 style="margin:.2rem 0">Consumi anomali</h3><p class="muted" style="margin:.1rem 0">Confronto tra l’ultimo periodo di lettura e lo storico dello stesso contatore, in rapporto ai gradi giorno (base 20 °C). Segnala valori oltre +60% o sotto −60% della mediana. È solo un indizio da verificare, non una diagnosi.</p>'+
+(out.length?'<div class="p10-g">Fuori dalla norma ('+out.length+')</div><ul class="p8-l">'+out.slice(0,40).map(function(x){var pct=Math.round((x.rt-1)*100);return '<li><span class="p8-d'+(x.rt>1?' p8-late':'')+'">'+FD(x.d)+'</span><span><b>'+E(x.n)+'</b> <span class="muted">'+tipo(x.att)+' · '+fN(x.dl)+un(x.att)+' dal '+FD(x.da)+' · '+fN(x.gg)+' GG</span><br><span class="'+(x.rt>1?'p8-late':'muted')+'">'+(pct>0?'+':'')+pct+'% rispetto al solito per grado giorno</span></span></li>'}).join('')+'</ul>':'<p class="muted">Nessun contatore fuori norma nell’ultimo periodo letto.</p>')+
+(neg.length?'<div class="p10-g">Lettura inferiore alla precedente ('+neg.length+')</div><ul class="p8-l">'+neg.slice(0,20).map(function(x){return '<li><span class="p8-d p8-late">'+FD(x.d)+'</span><span><b>'+E(x.n)+'</b> <span class="muted">'+tipo(x.att)+' · '+fN(x.dl)+un(x.att)+' (possibile errore di lettura o sostituzione contatore)</span></span></li>'}).join('')+'</ul>':'');
+document.getElementById('p10bk').onclick=function(){risultati(document.getElementById('p10q').value)};
+}catch(e){b.innerHTML='<p class="muted">Analisi non riuscita.</p>'}
 }
 function fab(){
 if(document.querySelector('.p10-fab')||!document.body)return;
