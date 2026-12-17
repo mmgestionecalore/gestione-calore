@@ -65,10 +65,10 @@ var OV=null,STATO={res:null};
 function apriOv(){
 if(OV){OV.querySelector('input')&&OV.querySelector('input').focus();return}
 OV=document.createElement('div');OV.className='p10-ov';
-OV.innerHTML='<div class="p10-pn"><div class="p10-top"><input type="search" id="p10q" placeholder="Cerca in impianti, contratti, scadenze, attività, appunti, contatti, PDR, POD…" autocomplete="off"><button type="button" class="ghost mini" id="p10h">Storico</button><button type="button" class="ghost mini" id="p10x">Chiudi</button></div><div id="p10b"><p class="muted">Scrivi almeno due lettere.</p></div></div>';
+OV.innerHTML='<div class="p10-pn"><div class="p10-top"><input type="search" id="p10q" placeholder="Cerca in impianti, contratti, scadenze, attività, appunti, contatti, PDR, POD…" autocomplete="off"><button type="button" class="ghost mini" id="p10k">Controllo forniture</button><button type="button" class="ghost mini" id="p10f">CSV forniture</button><button type="button" class="ghost mini" id="p10h">Storico</button><button type="button" class="ghost mini" id="p10x">Chiudi</button></div><div id="p10b"><p class="muted">Scrivi almeno due lettere.</p></div></div>';
 document.body.appendChild(OV);
 OV.onclick=function(ev){if(ev.target===OV)chiudi()};
-document.getElementById('p10x').onclick=chiudi;document.getElementById('p10h').onclick=storicoVista;
+document.getElementById('p10x').onclick=chiudi;document.getElementById('p10h').onclick=storicoVista;document.getElementById('p10k').onclick=controlloForniture;document.getElementById('p10f').onclick=function(){fornitureCsv(this)};
 var q=document.getElementById('p10q'),tm=0;q.focus();
 q.oninput=function(){clearTimeout(tm);tm=setTimeout(function(){risultati(q.value)},300)};
 }
@@ -99,12 +99,12 @@ var b=document.getElementById('p10b');if(!b)return;
 b.innerHTML='<p class="muted">Carico la scheda…</p>';
 var nomi=[imp.indirizzo].concat(imp.nomi_alternativi||[]),ind=san(imp.indirizzo);
 var lr=sb.from('letture').select('lista,impianto,attivita,lettura,data').in('impianto',nomi).order('data',{ascending:false}).limit(600).then(function(r){return r.data||[]},function(){return []});
-var rs=await Promise.all([lr,interroga('scadenze',['impianto','titolo'],ind,8),interroga('attivita',['titolo','note'],ind,8),interroga('memoria',['titolo','testo'],ind,6),interroga('hub_testi',['etichetta','testo'],ind,6),sb.from('storico_modifiche').select('*').eq('tabella','impianti').eq('riga_id',String(imp.id)).order('quando',{ascending:false}).limit(8).then(function(r){return r.data||[]},function(){return []})]);
+var rs=await Promise.all([lr,interroga('scadenze',['impianto','titolo'],ind,8),interroga('attivita',['titolo','note'],ind,8),interroga('memoria',['titolo','testo'],ind,6),interroga('hub_testi',['etichetta','testo'],ind,6),sb.from('storico_modifiche').select('*').eq('tabella','impianti').eq('riga_id',String(imp.id)).order('quando',{ascending:false}).limit(8).then(function(r){return r.data||[]},function(){return []}),sb.from('forniture').select('tipo,codice,ul,fornitore,inizio,fine,oda').eq('impianto_id',imp.id).order('tipo').then(function(r){return r.data||[]},function(){return []})]);
 if(!document.getElementById('p10b'))return;
 var ser={};
 rs[0].forEach(function(r){var k=r.lista+'|'+r.impianto+'|'+r.attivita;(ser[k]=ser[k]||[]).push(r)});
 var chiavi=Object.keys(ser).sort();
-var campi=[['lotto','Lotto'],['fornitore','Fornitore'],['tipologia','Tipologia'],['stato','Stato'],['fermo_dal','Fermo dal'],['rimessa_prevista','Rimessa prevista'],['potenza_kw','Potenza (kW)'],['anni_caldaie','Anni caldaie'],['alloggi','Alloggi'],['building_manager','Building manager'],['vie_servite','Vie servite'],['accesso','Accesso'],['sintesi','Sintesi'],['note','Note']];
+var campi=[['lotto','Lotto'],['fornitore','Fornitore'],['tipologia','Tipologia'],['stato','Stato'],['fermo_dal','Fermo dal'],['rimessa_prevista','Rimessa prevista'],['potenza_kw','Potenza (kW)'],['anni_caldaie','Anni caldaie'],['alloggi','Alloggi'],['building_manager','Building manager'],['pdr','PDR gas'],['pod','POD'],['vie_servite','Vie servite'],['accesso','Accesso'],['sintesi','Sintesi'],['note','Note']];
 var kv=campi.filter(function(c){return imp[c[0]]!=null&&imp[c[0]]!==''}).map(function(c){var v=imp[c[0]];if(/dal$|prevista/.test(c[0]))v=FD(v);return '<span>'+c[1]+'</span><span>'+E(v)+'</span>'}).join('');
 var sez=function(t,a,f){return a.length?'<div class="p10-g">'+t+' ('+a.length+')</div><ul class="p8-l">'+a.map(function(x){return '<li>'+f(x)+'</li>'}).join('')+'</ul>':''};
 b.innerHTML='<p><button type="button" class="ghost mini" id="p10bk">← Risultati</button></p><h3 style="margin:.2rem 0">'+E(imp.indirizzo)+'</h3>'+
@@ -116,7 +116,7 @@ return '<li><span class="p8-d">'+FD(u.data)+'</span><span><b>'+(NOMI[u.lista]||u
 sez('Scadenze',rs[1],function(x){return '<span class="p8-d">'+FD(x.data)+'</span><span>'+E(x.titolo)+(x.fatto?' · fatta':'')+'</span>'})+
 sez('Attività',rs[2],function(x){return '<span class="p8-d">'+FD(x.scadenza)+'</span><span>'+E(x.titolo)+' <span class="muted">'+E(x.stato||'')+'</span></span>'})+
 sez('Appunti',rs[3],function(x){return '<span>'+E(x.titolo)+'</span>'})+
-sez('Hub',rs[4],function(x){return '<span>'+E(x.etichetta||x.sezione||'')+' <span class="muted">'+E(x.hub||'')+'</span></span>'})+sez('Modifiche',rs[5],function(x){var c=campiDiff(x);return '<span class="p8-d">'+FDT(x.quando)+'</span><span>'+E(chi(x.utente))+' · '+AZ[x.azione]+(c?' · '+E(c):'')+'</span>'});
+sez('Hub',rs[4],function(x){return '<span>'+E(x.etichetta||x.sezione||'')+' <span class="muted">'+E(x.hub||'')+'</span></span>'})+sez('Forniture e contratti',rs[6],function(x){var fi=x.fine?String(x.fine).slice(0,10):'';return '<span><b>'+E(x.codice)+'</b> <span class="muted">'+E([TF[x.tipo]||x.tipo,x.ul?'UL '+x.ul:'',x.fornitore,x.inizio?FD(x.inizio)+' → '+FD(x.fine):'',fi&&fi<OGGI()?'scaduto':''].filter(Boolean).join(' · '))+'</span></span>'})+sez('Modifiche',rs[5],function(x){var c=campiDiff(x);return '<span class="p8-d">'+FDT(x.quando)+'</span><span>'+E(chi(x.utente))+' · '+AZ[x.azione]+(c?' · '+E(c):'')+'</span>'});
 document.getElementById('p10bk').onclick=function(){risultati(document.getElementById('p10q').value)};
 }
 var AZ={INSERT:'aggiunto',UPDATE:'modificato',DELETE:'eliminato'};
@@ -248,6 +248,43 @@ else t=corpo(x.dopo||x.prima||{});
 el.insertAdjacentHTML('beforeend','<pre>'+E(t)+'</pre>');
 if((x.azione==='UPDATE'||x.azione==='DELETE')&&NT[x.tabella]){var w=document.createElement('div');w.className='p10-rp';var bt=document.createElement('button');bt.type='button';bt.className='ghost mini';bt.textContent=x.azione==='DELETE'?'Ripristina la riga eliminata':'Ripristina i valori precedenti';var ms=document.createElement('span');ms.className='muted';ms.style.marginLeft='8px';var arm=0;bt.onclick=function(e2){e2.stopPropagation();if(!arm){arm=1;bt.textContent='Conferma il ripristino';ms.textContent='Sovrascrive i valori attuali.';return}bt.disabled=true;ripristina(x,bt,ms)};w.appendChild(bt);w.appendChild(ms);el.appendChild(w)}
 };
+}
+/* ---------- forniture: esportazione e controllo ---------- */
+var TF={gas:'gas PDR',luce:'luce POD',tlr:'teleriscaldamento',acqua:'acqua'};
+async function tuttiF(){var out=[],i=0;for(;;){var r=await sb.from('forniture').select('*').order('id').range(i,i+999);if(r.error)throw r.error;out=out.concat(r.data||[]);if((r.data||[]).length<1000)break;i+=1000}return out}
+async function fornitureCsv(btn){
+btn.disabled=true;var t0=btn.textContent;btn.textContent='Preparo…';
+try{var F=await tuttiF(),og=OGGI();
+var h=['Tipo','Codice (PDR/POD/UL punto)','UL','Impianto','Complesso','Indirizzo','Fornitore','Inizio','Fine','Stato contratto','ODA','Attivo','Distributore','Uso','Classe contatore','REMI','Note'];
+var righe=[h].concat(F.map(function(x){var d=x.dati||{},fi=x.fine?String(x.fine).slice(0,10):'';
+return [TF[x.tipo]||x.tipo,x.codice,x.ul,x.impianto,x.complesso,x.indirizzo,x.fornitore,x.inizio?FD(x.inizio):'',fi?FD(fi):'',fi?(fi<og?'scaduto':'in corso'):'',x.oda,x.attivo,x.distributore,d.uso,d.classe,d.remi,d.note]}));
+scarica('forniture-'+OGGI()+'.csv',righe);btn.textContent='Scaricato ('+F.length+')'}
+catch(e){btn.textContent='Non riuscito'}
+setTimeout(function(){btn.disabled=false;btn.textContent=t0},2500);
+}
+async function controlloForniture(){
+var b=document.getElementById('p10b');if(!b)return;
+b.innerHTML='<p class="muted">Controllo le forniture…</p>';
+try{
+var F=await tuttiF(),ri=await sb.from('impianti').select('id,indirizzo,lotto,pdr'),I=ri.data||[],og=OGGI();
+if(!document.getElementById('p10b'))return;
+var sez=function(t,a,f,m){return a.length?'<div class="p10-g">'+t+' ('+a.length+')</div><ul class="p8-l">'+a.slice(0,m||40).map(function(x){return '<li>'+f(x)+'</li>'}).join('')+'</ul>'+(a.length>(m||40)?'<p class="muted">… e altri '+(a.length-(m||40))+'</p>':''):''};
+var cnt=function(t){return F.filter(function(x){return x.tipo===t}).length};
+var senzaPdr=I.filter(function(i){return !i.pdr&&i.lotto!=='TLR'});
+var nc=F.filter(function(x){return !x.impianto_id});
+var ncT=function(t){return nc.filter(function(x){return x.tipo===t})};
+var scad=F.filter(function(x){return (x.tipo==='gas'||x.tipo==='luce')&&x.fine&&String(x.fine).slice(0,10)<og});
+var gasI={};F.forEach(function(x){if(x.tipo==='gas'&&x.impianto_id)(gasI[x.impianto_id]=gasI[x.impianto_id]||[]).push(x.codice)});
+var incoer=I.filter(function(i){var c=gasI[i.id];return c&&c.some(function(k){return String(i.pdr||'').indexOf(k)<0})});
+b.innerHTML='<p><button type="button" class="ghost mini" id="p10bk">← Indietro</button></p><h3 style="margin:.2rem 0">Controllo forniture</h3><p class="muted" style="margin:.1rem 0">Forniture in archivio: gas '+cnt('gas')+', luce '+cnt('luce')+', teleriscaldamento '+cnt('tlr')+', acqua '+cnt('acqua')+'. Impianti: '+I.length+'.</p>'+
+sez('Impianti senza PDR (esclusi TLR)',senzaPdr,function(i){return '<span><b>'+E(i.indirizzo)+'</b> <span class="muted">'+E(i.lotto||'')+'</span></span>'})+
+sez('PDR dell’impianto diverso da quello nelle forniture gas',incoer,function(i){return '<span><b>'+E(i.indirizzo)+'</b> <span class="muted">scheda: '+E(i.pdr||'vuoto')+' · forniture: '+E(gasI[i.id].join(', '))+'</span></span>'})+
+sez('Forniture gas senza impianto',ncT('gas'),function(x){return '<span><b>'+E(x.codice)+'</b> <span class="muted">'+E([x.impianto,x.ul].filter(Boolean).join(' · '))+'</span></span>'})+
+sez('Teleriscaldamento senza impianto',ncT('tlr'),function(x){return '<span><b>'+E(x.codice)+'</b> <span class="muted">'+E([x.impianto,x.complesso,x.indirizzo].filter(Boolean).join(' · '))+'</span></span>'})+
+(ncT('luce').length?'<div class="p10-g">Luce senza impianto</div><p class="muted">'+ncT('luce').length+' POD non collegati a un impianto (restano ricercabili e nel CSV).</p>':'')+
+sez('Contratti gas e luce scaduti',scad,function(x){return '<span class="p8-d p8-late">'+FD(x.fine)+'</span><span><b>'+E(x.codice)+'</b> <span class="muted">'+E([TF[x.tipo],x.impianto||x.ul,x.fornitore].filter(Boolean).join(' · '))+'</span></span>'},25);
+document.getElementById('p10bk').onclick=function(){risultati(document.getElementById('p10q').value)};
+}catch(e){b.innerHTML='<p class="muted">Controllo non riuscito.</p>'}
 }
 function fab(){
 if(document.querySelector('.p10-fab')||!document.body)return;
