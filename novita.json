@@ -1,5 +1,16 @@
 [
   {
+    "id": 2026121703,
+    "data": "2026-12-17",
+    "titolo": "Ricerca, fornitori e controlli",
+    "voci": [
+      "Nella ricerca generale trovi anche PDR, POD e codici UL, e dalla scheda di un impianto vedi PDR, POD e contratti.",
+      "Nuovi pulsanti nella ricerca: Fornitori (contratti, impianti e contatti per ogni fornitore), Consumi anomali (confronto con i gradi giorno), Controllo forniture e CSV forniture.",
+      "Nella pagina Oggi il riquadro «Da tenere d’occhio» mostra scadenze e attività dei prossimi 7 giorni e gli impianti fermi da oltre 30 giorni.",
+      "CHIEDI ora conosce anche le forniture; può impiegare fino a un minuto per rispondere."
+    ]
+  },
+  {
     "id": 2026121702,
     "data": "2026-12-17",
     "titolo": "Forniture: PDR, POD e contratti",
