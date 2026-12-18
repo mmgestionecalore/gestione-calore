@@ -1844,14 +1844,14 @@ async function caldaieVista(){
 }
 async function oggiVista(){
   const t=oggi(),fra=aggiungiGiorni(30),cc=(tb,f)=>f(sb.from(tb).select('id',{count:'exact',head:true}));
-  const[a,s,sl,qd,rg,ss,...cn]=await Promise.all([
+  const calP=caldaieVista().catch(()=>''),cntP=Promise.all(TABELLE.map(k=>sb.from(MODULI[k].tab).select('id',{count:'exact',head:true})));cntP.catch(()=>{});
+  const[a,s,sl,qd,rg,ss]=await Promise.all([
     sb.from('attivita').select('*').neq('stato','Fatto').order('scadenza',{ascending:true,nullsFirst:false}),
     sb.from('scadenze').select('*').eq('fatto',false).lte('data',fra).order('data'),
     sb.from('sal').select('lotto,tipo,stato,netto,periodo,numero,anno,progressivo'),
     sb.from('quadro').select('*'),
     sb.from('registro').select('quando,utente,azione,tabella,etichetta').order('quando',{ascending:false}).limit(8),
-    sb.from('stato_sistema').select('chiave,valore,aggiornato_il'),
-    ...TABELLE.map(k=>sb.from(MODULI[k].tab).select('id',{count:'exact',head:true}))]);
+    sb.from('stato_sistema').select('chiave,valore,aggiornato_il')]);
   const a30=(a.data||[]).filter(r=>r.scadenza&&r.scadenza<=fra).length;
   if(a.data)a.data=ordinaAttivita(a.data).slice(0,15);
   const scadTutte=s.data||[],ritardo=scadTutte.filter(r=>r.data<t).length,fd=d=>fmtD(iso(d)),S=stagione(new Date());
@@ -1866,14 +1866,15 @@ async function oggiVista(){
   const dtc=d=>d?(d<t?'late':d<=fra?'soon':''):'';
   const blocco=(ic,tit,rows,fn,vuoto)=>'<div class="card"><h3 class="ch">'+ico(ic)+tit+'</h3>'+(rows&&rows.length?'<ul class="ev">'+rows.map(fn).join('')+'</ul>':'<p class="muted" style="margin:0;display:flex;align-items:center;gap:10px">'+gcI('radiatore','gc-big')+vuoto+'</p>')+'</div>';
   const pri=p=>p?' <span class="st '+({Alta:'ko',Media:'wa'}[p]||'off')+'">'+esc(p)+'</span>':'';
-  let cal='';try{cal=await caldaieVista()}catch(e){}
+  let cal='';try{cal=await calP}catch(e){}
   const cm=!sl.error&&!qd.error&&qd.data&&qd.data.length?contabMini(calcContab(sl.data||[],qd.data),sl.data||[],qd.data):'';
   glSkin(true);$('#main').innerHTML=glOggi()+'<div id="ris"></div><div id="home">'+bannerBackup(ss&&ss.data)+kpis+'<div class="grid">'+
    blocco('attivita','Da fare <button class="ghost mini" id="qa" style="margin-left:auto">+ rapida</button>',a.data,r=>'<li><span class="dt '+dtc(r.scadenza)+'">'+(r.scadenza?fmtD(r.scadenza):'—')+'</span><span class="tx">'+esc(r.titolo)+pri(r.priorita)+'</span></li>','Nulla in sospeso.')+
    blocco('scadenze','Scadenze entro 30 giorni',s.data,r=>'<li><span class="dt '+(r.data<t?'late':'soon')+'">'+fmtD(r.data)+'</span><span class="tx">'+badgeC(r.titolo)+esc(r.titolo)+' <span class="muted">'+esc(r.impianto||'')+'</span></span></li>','Nessuna scadenza imminente.')+
    
-   '</div>'+cm+cal+'<div class="card" style="margin-top:1rem"><h3 class="ch">'+ico('documenti')+'Contenuto</h3><div class="cnt">'+TABELLE.map((k,i)=>'<a href="#" data-k="'+k+'"><b>'+(cn[i].count??0)+'</b><span>'+esc(MODULI[k].nome)+'</span></a>').join('')+'</div></div>'+statoBackup(ss&&ss.data)+'<footer class="recente">'+blocco('registro','Cosa è cambiato di recente',rg&&rg.data,r=>'<li><span class="dt">'+esc(new Date(r.quando).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))+'</span><span class="tx">'+esc(AZIONI[r.azione]||r.azione)+' · '+esc((MODULI[r.tabella]&&MODULI[r.tabella].nome)||r.tabella)+': <b>'+esc(r.etichetta||'')+'</b> <span class="muted">'+esc((r.utente||'').split('@')[0])+'</span></span></li>','Nessuna modifica registrata.')+'</footer></div>';
+   '</div>'+cm+cal+'<div class="card" style="margin-top:1rem"><h3 class="ch">'+ico('documenti')+'Contenuto</h3><div class="cnt">'+TABELLE.map((k,i)=>'<a href="#" data-k="'+k+'"><b>–</b><span>'+esc(MODULI[k].nome)+'</span></a>').join('')+'</div></div>'+statoBackup(ss&&ss.data)+'<footer class="recente">'+blocco('registro','Cosa è cambiato di recente',rg&&rg.data,r=>'<li><span class="dt">'+esc(new Date(r.quando).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))+'</span><span class="tx">'+esc(AZIONI[r.azione]||r.azione)+' · '+esc((MODULI[r.tabella]&&MODULI[r.tabella].nome)||r.tabella)+': <b>'+esc(r.etichetta||'')+'</b> <span class="muted">'+esc((r.utente||'').split('@')[0])+'</span></span></li>','Nessuna modifica registrata.')+'</footer></div>';
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.querySelectorAll('a.kpi b').forEach(b=>{const n=parseInt(b.textContent,10);if(!(n>0))return;const st=Math.max(1,Math.ceil(n/18));let i=0;b.textContent='0';const h=setInterval(()=>{i=Math.min(n,i+st);b.textContent=i;if(i>=n)clearInterval(h)},35)});
+  cntP.then(cn=>{if(corrente!=='oggi')return;document.querySelectorAll('.cnt a').forEach(x=>{const i=TABELLE.indexOf(x.dataset.k),b=x.querySelector('b');if(b&&i>=0&&cn[i])b.textContent=cn[i].count??0})}).catch(()=>{});
   const bi=$('#ics');if(bi)bi.onclick=scaricaCalendario;
   const bx=$('#xls');if(bx)bx.onclick=esportaExcel;
   $('#qa').onclick=()=>{corrente='attivita';modulo(null,'attivita',()=>apri('oggi'))};
