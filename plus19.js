@@ -21,7 +21,7 @@ var st=D.createElement('style');st.textContent=css;D.head.appendChild(st);
 function stagione(){var d=new Date(),m=d.getMonth()+1,g=d.getDate();var s=(m>10||(m===10&&g>=15)||m<4||(m===4&&g<=15));H.classList.toggle('p19-season',s)}
 function oggi(){var s=/^#?(oggi)?$/.test(location.hash);H.classList.toggle('p19-oggi',s)}
 function hero(){
- var b=D.querySelector('.ho-n b');if(!b)return;var n=parseInt(b.textContent,10);if(isNaN(n))return;
+ var old=$('p19lv');if(!H.classList.contains('p19-oggi')||!/giorni/i.test((D.querySelector('.ho-n')||{}).parentNode?D.querySelector('.ho-n').parentNode.textContent:'')){if(old)old.remove();return}var b=D.querySelector('.ho-n b');if(!b)return;var n=parseInt(b.textContent,10);if(isNaN(n))return;
  var col=n<30?'#ef4444':n<60?'#f59e0b':'';if(b.style.color!==col)b.style.color=col;
  var g=col?col+'aa':'';if(g)b.style.setProperty('--g',g);else b.style.removeProperty('--g');
  var p=b.closest('.ho-n');if(p&&!$('p19lv')){var l=D.createElement('div');l.id='p19lv';l.className='p19-live'+(n>0?'':' off');l.innerHTML='<i></i>'+(n>0?'Stagione termica in corso':'Fuori stagione');p.parentNode.insertBefore(l,p.nextSibling)}
