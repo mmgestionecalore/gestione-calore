@@ -191,7 +191,7 @@ if(altri.length)modifica(altri);
 /* ---------- Letture: importazione da file ---------- */
 var p2=function(n){return ('0'+n).slice(-2)};
 var nrm=function(s){return String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim()};
-function xl(cb){if(window.XLSX)return cb();var s=document.createElement('script');s.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';s.onload=function(){cb()};s.onerror=function(){cb('err')};document.head.appendChild(s)}
+function xl(cb){if(window.XLSX)return cb();var s=document.createElement('script');s.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';s.integrity='sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT';s.crossOrigin='anonymous';s.onload=function(){cb()};s.onerror=function(){cb('err')};document.head.appendChild(s)}
 function csvRighe(t){
 var l0=t.split('\n')[0],d=(l0.split(';').length>l0.split(',').length)?';':',';
 var out=[],r=[],c='',q=false;
@@ -282,7 +282,7 @@ function lettPasso(){
 var lb=document.getElementById('lcBody');
 if(!lb||document.getElementById('p8imp'))return;
 var c=document.createElement('div');c.className='card';c.id='p8imp';
-c.innerHTML='<h3 class="ch">Importa letture da file</h3><p class="muted" style="margin:.2rem 0 .5rem">Da SharePoint apri la lista delle letture e scegli Esporta, poi Esporta in CSV; carica qui il file. Vengono aggiunte solo le righe che non ci sono già, dopo la tua conferma.</p><div class="p8-chips"><select id="p8lis"><option value="L1">Lotto 1</option><option value="L2">Lotto 2</option><option value="TLR">Teleriscaldamento</option></select><input type="file" id="p8file" accept=".csv,.txt,.xlsx,.xls"></div><div id="p8res"></div>';
+c.innerHTML='<h3 class="ch">Importa letture da file</h3><p class="muted" style="margin:.2rem 0 .5rem">Da SharePoint apri la lista delle letture e scegli Esporta, poi Esporta in CSV; carica qui il file. Vengono aggiunte solo le righe che non ci sono già, dopo la tua conferma.</p><div class="p8-chips"><select id="p8lis"><option value="L1">Lotto 1</option><option value="L2">Lotto 2</option><option value="TLR">Teleriscaldamento</option></select><input type="file" id="p8file" aria-label="File delle letture da importare" accept=".csv,.txt,.xlsx,.xls"></div><div id="p8res"></div>';
 lb.parentNode.insertBefore(c,lb);
 document.getElementById('p8file').onchange=function(){anteprima(this.files[0])};
 }
