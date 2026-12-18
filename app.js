@@ -224,7 +224,7 @@ async function entra(session){
   if(!$('#bk')){const b=document.createElement('button');b.id='bk';b.className='ghost';b.innerHTML=ico('backup')+'<span class="tx">Backup</span>';b.setAttribute('aria-label','Backup');b.title='Scarica tutti i dati in un file';b.onclick=backup;$('#logout').before(b)}
   if(!$('#pw')){const b=document.createElement('button');b.id='pw';b.className='ghost';b.innerHTML=ico('key')+'<span class="tx">Password</span>';b.setAttribute('aria-label','Password');b.title='Imposta o cambia la tua password';b.onclick=cambiaPassword;$('#logout').before(b)}
   const br=$('.brand');if(br)br.onclick=e=>{e.preventDefault();apri('oggi')};
-  await Promise.all([caricaIndirizzi(),apri(corrente)]);
+  await apri(corrente);caricaIndirizzi().catch(()=>{});
 }
 function erroreAccesso(er,come){
   const st=er&&er.status,c=er&&er.code;
@@ -1844,7 +1844,7 @@ async function caldaieVista(){
 }
 async function oggiVista(){
   const t=oggi(),fra=aggiungiGiorni(30),cc=(tb,f)=>f(sb.from(tb).select('id',{count:'exact',head:true}));
-  const calP=caldaieVista().catch(()=>''),cntP=Promise.all(TABELLE.map(k=>sb.from(MODULI[k].tab).select('id',{count:'exact',head:true})));cntP.catch(()=>{});
+  const calP=caldaieVista().catch(()=>'');
   const[a,s,sl,qd,rg,ss]=await Promise.all([
     sb.from('attivita').select('*').neq('stato','Fatto').order('scadenza',{ascending:true,nullsFirst:false}),
     sb.from('scadenze').select('*').eq('fatto',false).lte('data',fra).order('data'),
@@ -1852,6 +1852,7 @@ async function oggiVista(){
     sb.from('quadro').select('*'),
     sb.from('registro').select('quando,utente,azione,tabella,etichetta').order('quando',{ascending:false}).limit(8),
     sb.from('stato_sistema').select('chiave,valore,aggiornato_il')]);
+  const cntP=Promise.all(TABELLE.map(k=>sb.from(MODULI[k].tab).select('id',{count:'exact',head:true})));cntP.catch(()=>{});
   const a30=(a.data||[]).filter(r=>r.scadenza&&r.scadenza<=fra).length;
   if(a.data)a.data=ordinaAttivita(a.data).slice(0,15);
   const scadTutte=s.data||[],ritardo=scadTutte.filter(r=>r.data<t).length,fd=d=>fmtD(iso(d)),S=stagione(new Date());
