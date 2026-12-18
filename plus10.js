@@ -12,8 +12,9 @@ var PREV=visita();
 var fN=function(v){return Number(v).toLocaleString('it-IT',{maximumFractionDigits:2,useGrouping:'always'})};
 
 /* ---------- esportazione CSV ---------- */
+function nz(v){var t=String(v==null?'':v);return /^(=|@|[+\-]\s*[A-Za-z(])/.test(t)?"'"+t:t}
 function scarica(nome,righe){
-var t='﻿'+righe.map(function(r){return r.map(function(c){return '"'+String(c==null?'':c).replace(/"/g,'""')+'"'}).join(';')}).join('\r\n');
+var t='﻿'+righe.map(function(r){return r.map(function(c){return '"'+nz(c).replace(/"/g,'""')+'"'}).join(';')}).join('\r\n');
 var b=new Blob([t],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');
 a.href=URL.createObjectURL(b);a.download=nome;document.body.appendChild(a);a.click();
 setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},800);
