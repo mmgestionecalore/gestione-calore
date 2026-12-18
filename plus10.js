@@ -390,6 +390,7 @@ var t=ev.target,tag=t&&t.tagName;
 if(ev.key==='/'&&!OV&&tag!=='INPUT'&&tag!=='TEXTAREA'&&tag!=='SELECT'&&!(t&&t.isContentEditable)){ev.preventDefault();apriOv()}
 });
 
+window.P10={TIPI:TIPI,san:san,interroga:interroga,corpo:corpo};
 var main=document.getElementById('main'),pend=0;
 function passo(){pend=0;try{oggiPasso10();schedaPasso();csvPasso();fab()}catch(e){}}
 if(main)new MutationObserver(function(){if(!pend){pend=1;setTimeout(passo,300)}}).observe(main,{childList:true,subtree:true});
