@@ -1,37 +1,6 @@
 [
-  {
-    "id": 2026121703,
-    "data": "2026-12-17",
-    "titolo": "Ricerca, fornitori e controlli",
-    "voci": [
-      "Nella ricerca generale trovi anche PDR, POD e codici UL, e dalla scheda di un impianto vedi PDR, POD e contratti.",
-      "Nuovi pulsanti nella ricerca: Fornitori (contratti, impianti e contatti per ogni fornitore), Consumi anomali (confronto con i gradi giorno), Controllo forniture e CSV forniture.",
-      "Nella pagina Oggi il riquadro «Da tenere d’occhio» mostra scadenze e attività dei prossimi 7 giorni e gli impianti fermi da oltre 30 giorni.",
-      "CHIEDI ora conosce anche le forniture; può impiegare fino a un minuto per rispondere."
-    ]
-  },
-  {
-    "id": 2026121702,
-    "data": "2026-12-17",
-    "titolo": "Forniture: PDR, POD e contratti",
-    "voci": [
-      "Nella scheda di ogni impianto trovi il riquadro «Forniture e contratti»: PDR del gas, POD della luce, POD del teleriscaldamento e stacchi dell’acqua, con UL, distributore e fornitore.",
-      "Per gas e luce vedi il contratto in corso (fornitore, date, ODA), lo storico dei contratti, la classe del contatore, le potenze e il consumo del primo semestre 2025.",
-      "I PDR doppi trovati nel vecchio elenco (Costalovara 1, Troilo 14, Palermo 15) sono stati corretti con quelli del file aggiornato.",
-      "Cerca un PDR, un POD o un codice UL dalla ricerca generale: trovi subito a quale impianto appartiene."
-    ]
-  },
-  {
-    "id": 20261217,
-    "data": "2026-12-17",
-    "titolo": "Novità di questa versione",
-    "voci": [
-      "Chiedi ora capisce le domande libere, come in una chat: puoi chiedere ad esempio i consumi di un impianto, i contratti in scadenza o cosa dicono gli appunti. Risponde con l’IA usando i dati dell’app.",
-      "In Oggi trovi «Contratti in scadenza» con il pulsante «Crea attività» per preparare il rinnovo o la proroga.",
-      "In Oggi trovi anche «Scaduti e non completati» e «Novità dall’ultima apertura» (cosa è cambiato dall’ultima volta che hai aperto l’app).",
-      "Nuovo Storico delle modifiche (dalla ricerca): chi ha cambiato cosa e quando, con la possibilità di ripristinare i valori precedenti.",
-      "Nel Parco impianti e nelle Letture c’è il link «· scheda» per aprire subito la scheda dell’impianto.",
-      "Quando c’è una versione nuova compare l’avviso «Aggiorna»; dopo l’aggiornamento vedi questa finestra con le novità."
-    ]
-  }
+{"id":2026121801,"data":"2026-12-18","titolo":"Stampa della scheda impianto","voci":["Nella scheda di un impianto (dalla ricerca generale e dal Parco impianti) c’è il pulsante «Stampa / salva PDF»: stampa solo la scheda, con dati, PDR e POD, forniture e contratti.","Il POD del teleriscaldamento «Isola 1 – Edifici A e C1» è ora collegato all’impianto Consolini 26."]},
+{"id":2026121703,"data":"2026-12-17","titolo":"Ricerca, fornitori e controlli","voci":["Nella ricerca generale trovi anche PDR, POD e codici UL, e dalla scheda di un impianto vedi PDR, POD e contratti.","Nuovi pulsanti nella ricerca: Fornitori (contratti, impianti e contatti per ogni fornitore), Consumi anomali (confronto con i gradi giorno), Controllo forniture e CSV forniture.","Nella pagina Oggi il riquadro «Da tenere d’occhio» mostra scadenze e attività dei prossimi 7 giorni e gli impianti fermi da oltre 30 giorni.","CHIEDI ora conosce anche le forniture; può impiegare fino a un minuto per rispondere."]},
+{"id":2026121702,"data":"2026-12-17","titolo":"Forniture: PDR, POD e contratti","voci":["Nella scheda di ogni impianto trovi il riquadro «Forniture e contratti»: PDR del gas, POD della luce, POD del teleriscaldamento e stacchi dell’acqua, con UL, distributore e fornitore.","Per gas e luce vedi il contratto in corso (fornitore, date, ODA), lo storico dei contratti, la classe del contatore, le potenze e il consumo del primo semestre 2025.","I PDR doppi trovati nel vecchio elenco (Costalovara 1, Troilo 14, Palermo 15) sono stati corretti con quelli del file aggiornato.","Cerca un PDR, un POD o un codice UL dalla ricerca generale: trovi subito a quale impianto appartiene."]},
+{"id":20261217,"data":"2026-12-17","titolo":"Novità di questa versione","voci":["Chiedi ora capisce le domande libere, come in una chat: puoi chiedere ad esempio i consumi di un impianto, i contratti in scadenza o cosa dicono gli appunti. Risponde con l’IA usando i dati dell’app.","In Oggi trovi «Contratti in scadenza» con il pulsante «Crea attività» per preparare il rinnovo o la proroga.","In Oggi trovi anche «Scaduti e non completati» e «Novità dall’ultima apertura» (cosa è cambiato dall’ultima volta che hai aperto l’app).","Nuovo Storico delle modifiche (dalla ricerca): chi ha cambiato cosa e quando, con la possibilità di ripristinare i valori precedenti.","Nel Parco impianti e nelle Letture c’è il link «· scheda» per aprire subito la scheda dell’impianto.","Quando c’è una versione nuova compare l’avviso «Aggiorna»; dopo l’aggiornamento vedi questa finestra con le novità."]}
 ]
