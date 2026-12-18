@@ -16,13 +16,14 @@ const chiaveStag=t=>{const d=new Date(t),m=d.getUTCMonth()+1,g=d.getUTCDate(),y=
 const giorniStag=(y,finoA)=>{const a=Date.UTC(y,9,15),b=Math.min(Date.UTC(y+1,3,15),finoA);return Math.max(0,Math.round((b-a)/DAY))};
 
 async function carica(){
-  const pg=(da,c)=>sb.from('letture').select('id,lista,sp_id,impianto,attivita,lettura,data,chk,note,titolo',c?{count:'exact'}:{}).order('id').range(da,da+999);
-  const r0=await pg(0,true);if(r0.error)throw r0.error;
-  let out=r0.data||[];
-  if(out.length===1000&&(r0.count||0)>1000){
-    const n=Math.ceil(r0.count/1000);
-    const rs=await Promise.all(Array.from({length:n-1},(_,i)=>pg((i+1)*1000)));
-    for(const r of rs){if(r.error)throw r.error;out=out.concat(r.data||[])}
+  /* quattro pagine insieme (fino a 4000 righe in un solo giro); se l'ultima è piena si prosegue */
+  const pg=da=>sb.from('letture').select('id,lista,sp_id,impianto,attivita,lettura,data,chk,note,titolo').order('id').range(da,da+999);
+  let out=[],da=0;
+  for(;;){
+    const rs=await Promise.all([0,1,2,3].map(i=>pg(da+i*1000)));
+    let fine=false;
+    for(const r of rs){if(r.error)throw r.error;out=out.concat(r.data||[]);if(!r.data||r.data.length<1000){fine=true;break}}
+    if(fine)break;da+=4000;
   }
   return out}
 
