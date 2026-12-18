@@ -8,7 +8,7 @@ function iso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate
 function fmt(s){var p=String(s).slice(0,10).split('-');return p[2]+'/'+p[1]}
 function fmtF(s){var p=String(s).slice(0,10).split('-');return p[2]+'/'+p[1]+'/'+p[0]}
 function nome(e){e=e||'';if(/lampignani/i.test(e))return 'Andrea';if(/sardo/i.test(e))return 'Gianluca';return e.split('@')[0]}
-var ME='',PM=[],NR=[],ok=false,started=false;
+var NOTE={},ME='',PM=[],NR=[],ok=false,started=false;
 
 var css='' +
 '@keyframes p13in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}' +
@@ -42,6 +42,8 @@ var css='' +
 '.p13-tb{width:100%;border-collapse:collapse;font-size:.92rem}.p13-tb th,.p13-tb td{padding:7px 8px;border-top:1px solid var(--bd);text-align:left;vertical-align:top;overflow-wrap:anywhere}.p13-tb th{color:var(--mut);font-weight:600;width:26%}.p13-tb tr.df td{background:var(--hov)}.p13-tb small{display:block;color:var(--mut)}' +
 '.p13-sec td{font-weight:700;background:var(--bg2)}' +
 '#p13pr{display:none}' +
+'#p13to{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:100001;background:var(--fg);color:var(--bg);padding:10px 14px;border-radius:12px;box-shadow:var(--sh);display:flex;gap:12px;align-items:center;max-width:92vw;animation:p13in .2s ease-out}#p13to button{background:transparent;border:1px solid currentColor;color:inherit;border-radius:8px;padding:6px 12px;font:inherit;min-height:36px}' +
+'.p13-pn h4{margin:14px 0 6px;color:var(--mut);font-size:.82rem;text-transform:uppercase;letter-spacing:.04em}.p14-b{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;background:var(--bg2);color:var(--mut);font-size:.75rem;font-weight:600;white-space:nowrap}.p14-nr{cursor:pointer}' +
 '@media(max-width:480px){.p13-ov{padding:2vh 8px}.p13-pn{padding:14px}.p13-pri,.p13-pn .ghost,.p13sal .ghost{min-height:40px}.p13-tb{font-size:.84rem}.p13-tb th,.p13-tb td{padding:6px 5px}}' +
 '@media print{body.p13-pm>*:not(#p13pr){display:none!important}body.p13-pm #p13pr{display:block!important;color:#000;background:#fff;padding:0}#p13pr h2{margin:0 0 2px}#p13pr .p13-sub{color:#444;margin-bottom:10px}#p13pr *{color:#000!important;background:none!important;box-shadow:none!important;animation:none!important}#p13pr .card,#p13pr .kpis{border:1px solid #999;border-radius:6px;margin:0 0 8px;padding:8px;break-inside:avoid}}';
 var st=D.createElement('style');st.textContent=css;D.head.appendChild(st);
@@ -78,7 +80,7 @@ function render(){
  var sub=righe.length?righe.join(' · '):'Nessun promemoria in scadenza.';
  var s=$('p13sal');
  if(!s){s=D.createElement('div');s.id='p13sal';s.className='card p13sal';h.insertBefore(s,$('apOggi')||h.firstChild)}
- var hs='<h2>'+g+(n?', '+esc(n):'')+'</h2><p class="p13-s">'+esc(dataLunga())+'</p><div>'+sub+'</div><div class="p13-b"><button class="ghost mini" id="p13np">+ Promemoria</button><button class="ghost mini" id="p13pdf">Riepilogo PDF</button></div>';
+ var hs='<h2>'+g+(n?', '+esc(n):'')+'</h2><p class="p13-s">'+esc(dataLunga())+'</p><div>'+sub+'</div><div class="p13-b"><button class="ghost mini" id="p13np">+ Promemoria</button><button class="ghost mini" id="p14mc">Le mie cose</button><button class="ghost mini" id="p13pdf">Riepilogo PDF</button></div>';
  if(s.dataset.h!==hs){s.dataset.h=hs;s.innerHTML=hs}
  var lim=iso(new Date(Date.now()+14*864e5));
  var vis=PM.filter(function(p){return p.data<=lim});
@@ -127,7 +129,7 @@ function sezioni(){
 }
 function mkBtn(cl,txt){var b=D.createElement('button');b.className='ghost mini '+cl;b.textContent=txt;return b}
 function bottoni(){
- var b=$('p10b');var p=b?b.querySelector('p'):null;
+ var b=$('p10b');var p=(b&&b.querySelector('h3'))?b.querySelector('p'):null;
  if(!p){var pr=$('p11pr');if(pr)p=pr.parentElement}
  if(!p)return;
  if(!p.querySelector('.p13-pmb'))p.appendChild(mkBtn('p13-pmb','Promemoria'));
@@ -148,7 +150,7 @@ function noteSez(){
 function caricaNote(n){
  sb.from('note_impianto').select('*').eq('impianto',n).order('creato',{ascending:false}).limit(50).then(function(r){
   var w=$('p13nt');if(!w||w.dataset.n!==n)return;
-  var l=r.data||[];
+  var l=r.data||[];NOTE={};l.forEach(function(x){NOTE[x.id]=x});
   w.querySelector('.p10-g').textContent='Note condivise ('+l.length+')';
   $('p13nl').innerHTML=l.map(function(x){
    return '<div class="p13-n"><small>'+esc(autoreN(x.autore))+' · '+fmtF(x.creato)+(x.autore===ME?' · <a href="#" data-nd="'+x.id+'">elimina</a>':'')+'</small><div>'+esc(x.testo)+'</div></div>';
@@ -245,6 +247,20 @@ function pdf(){
  setTimeout(function(){window.print()},150);
 }
 
+/* avvisi e conferme */
+function toast(msg,undo){
+ var t=$('p13to');if(t)t.remove();
+ t=D.createElement('div');t.id='p13to';
+ t.innerHTML='<span>'+esc(msg)+'</span>'+(undo?'<button id="p13un">Annulla</button>':'');
+ var dl=$('dlg');(dl&&dl.open?dl:D.body).appendChild(t);
+ var tm=setTimeout(function(){t.remove()},3000);
+ if(undo)t.querySelector('#p13un').onclick=function(){clearTimeout(tm);t.remove();undo()};
+}
+function conferma(msg,si){
+ apri('<h3>'+esc(msg)+'</h3><div class="p13-act"><button class="ghost" data-p13x>Annulla</button><button class="p13-pri" id="p13cy">Elimina</button></div>');
+ $('p13cy').onclick=function(){chiudi();si()};
+}
+
 /* eventi */
 D.addEventListener('click',function(e){
  var t=e.target;if(!t.closest)return;
@@ -260,13 +276,14 @@ D.addEventListener('click',function(e){
  if(t.closest('#p13s')){salvaPm();return}
  if(t.closest('#p13go')){eseguiCf();return}
  if(t.closest('#p13na')){aggiungiNota();return}
- if((x=t.closest('[data-pd]'))){sb.from('promemoria_impianto').update({fatto:true}).eq('id',x.dataset.pd).then(function(){chiudi();carica()});return}
- if((x=t.closest('[data-pdel]'))){sb.from('promemoria_impianto').delete().eq('id',x.dataset.pdel).then(function(){chiudi();carica()});return}
- if((x=t.closest('[data-nd]'))){e.preventDefault();if(confirm('Eliminare questa nota?'))sb.from('note_impianto').delete().eq('id',x.dataset.nd).then(function(){caricaNote(nomeScheda())});return}
+ if((x=t.closest('[data-pd]'))){var id=x.dataset.pd;sb.from('promemoria_impianto').update({fatto:true}).eq('id',id).then(function(){chiudi();carica();toast('Promemoria completato',function(){sb.from('promemoria_impianto').update({fatto:false}).eq('id',id).then(carica)})});return}
+ if((x=t.closest('[data-pdel]'))){var id2=x.dataset.pdel;var row=PM.filter(function(p){return String(p.id)===id2})[0];sb.from('promemoria_impianto').delete().eq('id',id2).then(function(){chiudi();carica();toast('Promemoria eliminato',row?function(){sb.from('promemoria_impianto').insert({impianto:row.impianto,data:row.data,testo:row.testo}).then(carica)}:null)});return}
+ if((x=t.closest('[data-nd]'))){e.preventDefault();var nid=x.dataset.nd;var nt=NOTE[nid];conferma('Eliminare questa nota?',function(){var nn=$('p13nt')?$('p13nt').dataset.n:'';sb.from('note_impianto').delete().eq('id',nid).then(function(){if(nn)caricaNote(nn);toast('Nota eliminata',nt?function(){sb.from('note_impianto').insert({impianto:nt.impianto,testo:nt.testo,creato:nt.creato}).then(function(){if(nn)caricaNote(nn)})}:null)})});return}
 },true);
 D.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('p13ov')){chiudi();e.stopPropagation();e.preventDefault()}},true);
 D.addEventListener('visibilitychange',function(){if(!D.hidden)carica()});
 
+window.P13={cap:cap,nome:nomeScheda,apri:apri,chiudi:chiudi,toast:toast,PM:function(){return PM},esc:esc,fmt:fmt,fmtF:fmtF,nomeU:nome};
 var tm=null;
 function passo(){
  sezioni();bottoni();noteSez();
