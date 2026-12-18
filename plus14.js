@@ -13,7 +13,7 @@ D.head.appendChild(st);
 
 /* conteggi per i badge */
 function loadCnt(){
- if(typeof sb==='undefined'||!appVis())return;
+ if(typeof sb==='undefined'||D.hidden||!appVis())return;
  Promise.all([
   sb.from('note_impianto').select('impianto').limit(3000),
   sb.from('promemoria_impianto').select('impianto').eq('fatto',false).limit(3000)
@@ -160,7 +160,7 @@ D.addEventListener('click',function(e){
 var tm=null;
 function passo(){
  if(!P())return;
- if(!started&&appVis()){started=true;loadCnt();setInterval(loadCnt,60000)}
+ if(!started&&appVis()){started=true;loadCnt();setInterval(loadCnt,60000);D.addEventListener('visibilitychange',function(){if(!D.hidden)loadCnt()})}
  badges();bottoni();mostra();nav();
  if(!$('p13ov')){var n=P().nome();if(n&&n!==last){last=n;salvaRec(n)}if(!n)last=''}
 }
