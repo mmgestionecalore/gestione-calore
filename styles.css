@@ -234,3 +234,14 @@ footer.recente h3.ch{font-size:13px;color:var(--mut)}
 header .srch button#ovunque{flex:none;padding:.4rem .8rem;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
 header .srch button#ovunque.on{background:linear-gradient(180deg,#ff9a4d,#ff7a26);border-color:#ff9a4d;color:#2a1204}
 @media(max-width:640px){.srch{order:5;flex:1 1 100%;max-width:none}header .srch input{order:0;flex:1 1 auto}}
+/* verifica generale 18/12/2026: intestazione adattiva e contrasti */
+@media(min-width:641px){header{flex-wrap:wrap;row-gap:.35rem}header .srch{flex:1 1 200px;min-width:200px}}
+@media(min-width:641px) and (max-width:1439px){header #who{display:none}header #p12t{margin-left:auto}}
+@media(min-width:641px) and (max-width:1259px){header button .tx{display:none}header button{padding:.45rem .6rem}}
+@media(min-width:641px) and (max-width:830px){header .srch{order:5;flex:1 1 100%;max-width:none}}
+#main[data-hub=l1]{--hct:#1b110b}#main[data-hub=leg]{--hct:#0b1f12}
+#main[data-hub] .chip.on{color:var(--hct,#fff)}
+#main[data-hub=l1] .hubtag:not([style]){color:#1b110b}#main[data-hub=leg] .hubtag:not([style]){color:#0b1f12}
+#main[data-hub=l2] .chip.on,#main[data-hub=l2] .hubtag:not([style]){background:#2872c3;border-color:#2872c3}
+.hubtag[style*="#ff7a26"]{color:#1b110b}.hubtag[style*="#2e9e5b"]{color:#0b1f12}.hubtag[style*="#2f7fd1"]{background:#2872c3}
+#main .sc .chip span{color:#d9c5b2;opacity:1}#main .sc .chip.on span{color:inherit;opacity:.85}
