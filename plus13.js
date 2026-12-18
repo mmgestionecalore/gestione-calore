@@ -156,7 +156,7 @@ function caricaNote(n){
  });
 }
 function aggiungiNota(){
- var n=nomeScheda();var t=$('p13nx').value.trim();if(!t)return;
+ var n=$('p13nt').dataset.n;var t=$('p13nx').value.trim();if(!t||!n)return;
  $('p13na').disabled=true;
  sb.from('note_impianto').insert({impianto:n,testo:t}).then(function(r){
   $('p13na').disabled=false;
