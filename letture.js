@@ -15,19 +15,29 @@ const chiaveStag=t=>{const d=new Date(t),m=d.getUTCMonth()+1,g=d.getUTCDate(),y=
   if(m>10||(m===10&&g>=15))return y;if(m<4||(m===4&&g<=15))return y-1;return null};
 const giorniStag=(y,finoA)=>{const a=Date.UTC(y,9,15),b=Math.min(Date.UTC(y+1,3,15),finoA);return Math.max(0,Math.round((b-a)/DAY))};
 
-async function carica(){let out=[],da=0;for(;;){const{data,error}=await sb.from('letture').select('id,lista,sp_id,impianto,attivita,lettura,data,chk,note,titolo').range(da,da+999);
-  if(error)throw error;out=out.concat(data||[]);if(!data||data.length<1000)break;da+=1000}return out}
+async function carica(){
+  const pg=(da,c)=>sb.from('letture').select('id,lista,sp_id,impianto,attivita,lettura,data,chk,note,titolo',c?{count:'exact'}:{}).order('id').range(da,da+999);
+  const r0=await pg(0,true);if(r0.error)throw r0.error;
+  let out=r0.data||[];
+  if(out.length===1000&&(r0.count||0)>1000){
+    const n=Math.ceil(r0.count/1000);
+    const rs=await Promise.all(Array.from({length:n-1},(_,i)=>pg((i+1)*1000)));
+    for(const r of rs){if(r.error)throw r.error;out=out.concat(r.data||[])}
+  }
+  return out}
 
 const GG_BASE=20,GG_CONV=2404;
-async function pagina(tab,sel){let out=[],da=0;for(;;){const{data,error}=await sb.from(tab).select(sel).range(da,da+999);if(error)throw error;out=out.concat(data||[]);if(!data||data.length<1000)break;da+=1000}return out}
+async function pagina(tab,sel){let out=[],da=0;for(;;){const{data,error}=await sb.from(tab).select(sel).order('giorno').range(da,da+999);if(error)throw error;out=out.concat(data||[]);if(!data||data.length<1000)break;da+=1000}return out}
 async function caricaGG(){const m={};
-  try{(await pagina('gradi_giorno_storico','giorno,gg')).forEach(x=>{m[x.giorno]=Number(x.gg)})}catch(e){}
-  try{(await pagina('gradi_giorno','giorno,t_media,misure')).forEach(x=>{if(x.misure>=100&&x.t_media!=null)m[x.giorno]=Math.max(0,GG_BASE-Number(x.t_media))})}catch(e){}
+  const[p1,p2]=await Promise.all([pagina('gradi_giorno_storico','giorno,gg').catch(()=>null),pagina('gradi_giorno','giorno,t_media,misure').catch(()=>null)]);
+  if(p1)p1.forEach(x=>{m[x.giorno]=Number(x.gg)});
+  if(p2)p2.forEach(x=>{if(x.misure>=100&&x.t_media!=null)m[x.giorno]=Math.max(0,GG_BASE-Number(x.t_media))});
   try{const c=JSON.parse(localStorage.getItem('gc_gg_v2')||'{}');Object.keys(c.d||{}).forEach(g=>{const x=c.d[g];if(m[g]==null&&x&&x[1]>=100)m[g]=Math.max(0,GG_BASE-x[0])})}catch(e){}
   return m}
 
 function elabora(rows,GGD){
   const an={guasto:[],vuote:[],senzaData:[],calo:[],dupl:[],prova:[],anom:[],salto:[]},serie={};
+  const memo=new Map(),giorno=t=>{let x=memo.get(t);if(!x){const y=chiaveStag(t);x={y,gg:y==null?null:GGD(new Date(t).toISOString().slice(0,10))};memo.set(t,x)}return x};
   rows.forEach(r=>{
     const imp=String(r.impianto||'').trim(),lab=r.lista+' · '+(imp||'(senza impianto)')+' · '+contLab(r.attivita);
     const tit=String(r.titolo||'');
@@ -63,8 +73,8 @@ function elabora(rows,GGD){
       s.int.push({a:a.d,b:b.d,g,dv,st});b.st=st;
       if(st!=='ok'||g<=0)continue;
       const r=dv/g;
-      for(let t=a.t+DAY;t<=b.t;t+=DAY){const y=chiaveStag(t);if(y==null){s.fuori+=r;continue}
-        s.cons[y]=(s.cons[y]||0)+r;s.cov[y]=(s.cov[y]||0)+1;const gg=GGD(new Date(t).toISOString().slice(0,10));if(gg!=null){s.ggc[y]=(s.ggc[y]||0)+gg;s.ggd[y]=(s.ggd[y]||0)+1}}
+      for(let t=a.t+DAY;t<=b.t;t+=DAY){const dd=giorno(t),y=dd.y;if(y==null){s.fuori+=r;continue}
+        s.cons[y]=(s.cons[y]||0)+r;s.cov[y]=(s.cov[y]||0)+1;const gg=dd.gg;if(gg!=null){s.ggc[y]=(s.ggc[y]||0)+gg;s.ggd[y]=(s.ggd[y]||0)+1}}
     }
     s.ult=pul.length?pul[pul.length-1].d:null;
   });
@@ -75,7 +85,7 @@ window.GCV.letture=async function(){
   glSkin(true);
   $('#main').innerHTML=glHero({ic:'letture',bl:'Letture',kick:'Contatori e stagioni termiche',title:'Letture e consumi',sub:'Lettura dei dati in corso…',num:'…',lab:'contatori'});
   if(modoOff){$('#main').insertAdjacentHTML('beforeend','<p class="muted">Servono i dati in rete.</p>');return}
-  let rows,GGM={};try{rows=await carica();GGM=await caricaGG()}catch(e){$('#main').insertAdjacentHTML('beforeend','<p class="late">Non riesco a leggere le letture ('+esc(e.message||String(e))+').</p>');return}
+  let rows,GGM={};try{[rows,GGM]=await Promise.all([carica(),caricaGG()])}catch(e){$('#main').insertAdjacentHTML('beforeend','<p class="late">Non riesco a leggere le letture ('+esc(e.message||String(e))+').</p>');return}
   if(corrente!=='letture')return;
   const{S,an}=elabora(rows,g=>GGM[g]==null?null:GGM[g]),oggiT=T(oggi()),annoCorr=(()=>{const c=chiaveStag(oggiT);return c==null?new Date(oggiT).getUTCFullYear()-(new Date(oggiT).getUTCMonth()<6?1:0):c})();
   const tutteY=new Set();S.forEach(s=>Object.keys(s.cons).forEach(y=>tutteY.add(+y)));
