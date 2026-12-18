@@ -308,8 +308,8 @@ b.innerHTML='<p class="muted">Carico i fornitori…</p>';
 try{
 var rs=await Promise.all([sb.from('contratti').select('nome,lotto,fornitore,scadenza,stato'),sb.from('impianti').select('indirizzo,lotto,fornitore'),tuttiF()]);
 if(!document.getElementById('p10b'))return;
-var M={},K=function(s){return String(s||'').replace(/\s+/g,' ').trim().toUpperCase()};
-var get=function(n){var k=K(n);if(!k)return null;return M[k]||(M[k]={n:String(n).trim(),c:[],i:[],f:{}})};
+var M={},K=function(s){return String(s||'').toUpperCase().replace(/&/g,' E ').replace(/(?<![A-Z0-9])(S\.?\s?R\.?\s?L\.?|S\.?\s?P\.?\s?A\.?|S\.?\s?C\.?\s?A\.?\s?R\.?\s?L\.?|S\.?\s?N\.?\s?C\.?|S\.?\s?A\.?\s?S\.?)(?![A-Z0-9])/g,' ').replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim()};
+var get=function(n){var k=K(n);if(!k)return null;var m=M[k]||(M[k]={n:String(n).trim(),c:[],i:[],f:{}});if(String(n).trim().length>m.n.length)m.n=String(n).trim();return m};
 (rs[0].data||[]).forEach(function(x){var m=get(x.fornitore);if(m)m.c.push(x)});
 (rs[1].data||[]).forEach(function(x){var m=get(x.fornitore);if(m)m.i.push(x)});
 rs[2].forEach(function(x){var m=get(x.fornitore);if(m)m.f[x.tipo]=(m.f[x.tipo]||0)+1});
