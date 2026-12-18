@@ -7,21 +7,25 @@ st.textContent='#p16ch{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}#p16ch b
 '.p16-d{border:1px solid var(--bd);border-radius:10px;margin:8px 0;background:var(--card)}.p16-d summary{cursor:pointer;padding:10px 12px;font-weight:700}.p16-d>div{padding:0 12px 10px}.p16-g{border-top:1px solid var(--bd);padding:8px 0;font-size:14px}.p16-g span{display:block;color:var(--mut);font-size:13px}'+
 '#main tr[hidden]{display:none!important}#p16pr{display:none}@media print{body.p16-pr>*:not(#p16pr){display:none!important}body.p16-pr dialog{display:none!important}body.p16-pr #p16pr{display:block!important;color:#000;background:#fff;padding:12mm;font:13px/1.45 Arial,sans-serif}#p16pr h2{margin:0 0 4px}#p16pr h3{margin:16px 0 4px;border-bottom:1px solid #999}#p16pr .n{margin:6px 0;page-break-inside:avoid}#p16pr .m{color:#555;font-size:11px}}';
 D.head.appendChild(st);
-var ENTE='',SIG='';
+var ENTE='',SIG='',DBC=null,LOADING=false;
+function load(){if(LOADING)return;LOADING=true;sb.from('contatti').select('ente').limit(5000).then(function(r){var c={};(r.data||[]).forEach(function(x){if(x.ente)c[x.ente]=(c[x.ente]||0)+1});DBC=c;SIG='';elenco()})}
 function elenco(){
  var m=$('main'),old=$('p16ch');
  var tw=m&&location.hash.indexOf('#contatti')===0?m.querySelector('.tw'):null;var t=tw&&tw.querySelector('table');
  if(!t){if(old)old.remove();return}
  var rows=[].slice.call(t.rows,1),cnt={};
  rows.forEach(function(r){var e=r.cells[2]?r.cells[2].textContent.trim():'';if(e)cnt[e]=(cnt[e]||0)+1});
+ if(DBC)cnt=DBC;else load();
+ var tot=Object.keys(cnt).reduce(function(s,k){return s+cnt[k]},0);
  var keys=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]});
  var sig=keys.join('|');
  if(!old||old.nextElementSibling!==tw||sig!==SIG){
   SIG=sig;if(old)old.remove();
   var c=D.createElement('div');c.id='p16ch';
-  c.innerHTML='<button data-p16c="" class="'+(ENTE?'':'on')+'">Tutti<b>'+rows.length+'</b></button>'+keys.slice(0,14).map(function(k){return '<button data-p16c="'+esc(k)+'" class="'+(k===ENTE?'on':'')+'">'+esc(k)+'<b>'+cnt[k]+'</b></button>'}).join('');
+  c.innerHTML='<button data-p16c="" class="'+(ENTE?'':'on')+'">Tutti<b>'+(DBC?tot:rows.length)+'</b></button>'+keys.slice(0,14).map(function(k){return '<button data-p16c="'+esc(k)+'" class="'+(k===ENTE?'on':'')+'">'+esc(k)+'<b>'+cnt[k]+'</b></button>'}).join('');
   tw.parentNode.insertBefore(c,tw);
  }
+ if(ENTE){var mb=[].slice.call(m.querySelectorAll('button')).filter(function(b){return /^Mostra altri/.test(b.textContent.trim())})[0];if(mb)mb.click()}
  rows.forEach(function(r){var e=r.cells[2]?r.cells[2].textContent.trim():'';var h=ENTE&&e!==ENTE;if(r.hidden!==!!h)r.hidden=!!h});
  var fb=m.querySelector('.chips.fb');if(fb&&!$('p16q')){var b=D.createElement('button');b.id='p16q';b.className='chip';b.textContent='Qualità rubrica';fb.appendChild(b)}
 }
