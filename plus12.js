@@ -63,7 +63,7 @@ var ul=g.nextElementSibling;if(!ul)return;
 }
 
 /* ---------- Excel dei risultati ---------- */
-function caricaX(){return new Promise(function(res,rej){if(window.XLSX)return res();var s=document.createElement('script');s.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+function caricaX(){return new Promise(function(res,rej){if(window.XLSX)return res();var s=document.createElement('script');s.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';s.integrity='sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT';s.crossOrigin='anonymous';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
 async function excel(btn){
 var P=window.P10,inp=document.getElementById('p10q');if(!P||!inp)return;
 var lab=btn.querySelector('.p12-t'),t0=lab?lab.textContent:'Excel';
