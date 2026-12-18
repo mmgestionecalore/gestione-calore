@@ -178,15 +178,15 @@ function vai(nome,cond,cb){
  setTimeout(function(){
   var q=$('p10q');if(!q){cb(null);return}
   q.value=nome;q.dispatchEvent(new Event('input'));
-  var t=0,iv=setInterval(function(){
+  var t=0,last=0,iv=setInterval(function(){
+   t++;var cur=nomeScheda();
+   if(cur&&cond(cur)){clearInterval(iv);setTimeout(function(){cb(cap())},700);return}
+   if(t>70){clearInterval(iv);cb(null);return}
+   if(Date.now()-last<1500)return;
    var r=[].slice.call(D.querySelectorAll('.p10-r[data-t="0"]'));
-   var x=r.filter(function(e){return e.textContent.toLowerCase().indexOf(nome.toLowerCase())>-1})[0]||r[0];
-   if(x){clearInterval(iv);x.click();
-    var u=0,iv2=setInterval(function(){var cur=nomeScheda();
-     if(cur&&cond(cur)){clearInterval(iv2);setTimeout(function(){cb(cap())},700)}
-     else if(++u>60){clearInterval(iv2);cb(null)}},250);
-   }else if(++t>40){clearInterval(iv);cb(null)}
-  },250);
+   var x=r.filter(function(e){return e.textContent.toLowerCase().indexOf(nome.toLowerCase())>-1})[0];
+   if(x){last=Date.now();x.click()}
+  },300);
  },400);
 }
 function dlgCf(){
