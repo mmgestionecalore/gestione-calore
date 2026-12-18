@@ -150,10 +150,10 @@ function noteSez(){
 function caricaNote(n){
  sb.from('note_impianto').select('*').eq('impianto',n).order('creato',{ascending:false}).limit(50).then(function(r){
   var w=$('p13nt');if(!w||w.dataset.n!==n)return;
-  var l=r.data||[];NOTE={};l.forEach(function(x){NOTE[x.id]=x});
+  var l=r.data||[];l.sort(function(a,b){return (b.fissata?1:0)-(a.fissata?1:0)});NOTE={};l.forEach(function(x){NOTE[x.id]=x});
   w.querySelector('.p10-g').textContent='Note condivise ('+l.length+')';
   $('p13nl').innerHTML=l.map(function(x){
-   return '<div class="p13-n"><small>'+esc(autoreN(x.autore))+' · '+fmtF(x.creato)+(x.autore===ME?' · <a href="#" data-nd="'+x.id+'">elimina</a>':'')+'</small><div>'+esc(x.testo)+'</div></div>';
+   return '<div class="p13-n" data-id="'+x.id+'"><small>'+(x.fissata?'★ ':'')+esc(autoreN(x.autore))+' · '+fmtF(x.creato)+(x.autore===ME?' · <a href="#" data-nd="'+x.id+'">elimina</a>':'')+'</small><div>'+esc(x.testo)+'</div></div>';
   }).join('')||'<div style="color:var(--mut)">Nessuna nota.</div>';
  });
 }
@@ -283,7 +283,7 @@ D.addEventListener('click',function(e){
 D.addEventListener('keydown',function(e){if(e.key==='Escape'&&$('p13ov')){chiudi();e.stopPropagation();e.preventDefault()}},true);
 D.addEventListener('visibilitychange',function(){if(!D.hidden)carica()});
 
-window.P13={cap:cap,nome:nomeScheda,apri:apri,chiudi:chiudi,toast:toast,PM:function(){return PM},esc:esc,fmt:fmt,fmtF:fmtF,nomeU:nome};
+window.P13={NOTE:function(){return NOTE},ME:function(){return ME},carica:carica,caricaNote:caricaNote,cap:cap,nome:nomeScheda,apri:apri,chiudi:chiudi,toast:toast,PM:function(){return PM},esc:esc,fmt:fmt,fmtF:fmtF,nomeU:nome};
 var tm=null;
 function passo(){
  sezioni();bottoni();noteSez();
