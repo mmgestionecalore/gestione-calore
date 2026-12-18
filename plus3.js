@@ -51,7 +51,7 @@ function splash(){
     const pronto=utente&&$('#main')&&$('#main').innerText.length>50,dt=Date.now()-t0;
     if(utente&&!o.dataset.n){o.dataset.n=1;const n=nome();if(n)$('#gxSal').textContent=sal+' '+n;briefing().then(b=>{const e=$('#gxBrief');if(e){e.textContent=b;e.classList.add('ok')}o.dataset.b=1}).catch(()=>{o.dataset.b=1})}
     if(!haSessione()&&dt>800){clearInterval(iv);o.remove();return}
-    if((pronto&&o.dataset.b&&dt>1600)||dt>4200){clearInterval(iv);chiudi()}
+    if((pronto&&o.dataset.b&&dt>1000)||dt>3000){clearInterval(iv);chiudi()}
   },120);
 }
 function dopoSplash(){
