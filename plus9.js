@@ -75,7 +75,7 @@ function nn(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUp
 function jac(a,b){var x=a.split(' '),y=b.split(' '),i=0;x.forEach(function(t){if(y.indexOf(t)>=0)i++});return i/(x.length+y.length-i)}
 async function fermiCard(box){
 var d=await dati(),S0=serie(d.rows),S=S0.filter(function(s){return !d.dis[s.k]}),og=OGGI();
-box.innerHTML='<h3 class="ch">Contatori senza lettura recente</h3><p class="muted" style="margin:.2rem 0 .5rem">Nessuna lettura da più di <input type="number" id="p9n" value="60" min="1" style="width:5rem"> giorni <label style="margin-left:.8rem"><input type="checkbox" id="p9y" checked style="width:auto"> escludi quelli fermi da più di un anno (probabilmente dismessi)</label></p><div id="p9r"></div>';
+box.innerHTML='<h3 class="ch">Contatori senza lettura recente</h3><p class="muted" style="margin:.2rem 0 .5rem">Nessuna lettura da più di <input type="number" id="p9n" aria-label="Giorni senza lettura" value="60" min="1" style="width:5rem"> giorni <label style="margin-left:.8rem"><input type="checkbox" id="p9y" checked style="width:auto"> escludi quelli fermi da più di un anno (probabilmente dismessi)</label></p><div id="p9r"></div>';
 var calc=function(){
 var n=parseInt(box.querySelector('#p9n').value,10)||60,y=box.querySelector('#p9y').checked;
 var a=S.map(function(s){return {s:s,g:diffG(og,s.ult)}}).filter(function(x){return x.g>n&&(!y||x.g<=365)}).sort(function(p,q){return q.g-p.g});
