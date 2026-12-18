@@ -38,7 +38,7 @@ function csv(){
  var q=sb.from('contatti').select('nome,ruolo,ente,email,telefono,note').order('nome').limit(5000);if(ENTE)q=q.eq('ente',ENTE);
  q.then(function(r){var L=(r.data||[]).filter(function(x){return !ROLE||rkTest(ROLE,x.ruolo)});
   if(!L.length){P().toast&&P().toast('Nessun contatto da esportare');return}
-  var f=function(v){return '"'+String(v==null?'':v).replace(/"/g,'""').replace(/\r?\n/g,' ')+'"'};
+  var f=function(v){var t=String(v==null?'':v);if(/^(=|@|[+\-]\s*[A-Za-z(])/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""').replace(/\r?\n/g,' ')+'"'};
   var s='Nome;Ruolo;Ente;Email;Telefono;Note\r\n'+L.map(function(x){return [x.nome,x.ruolo,x.ente,x.email,x.telefono,x.note].map(f).join(';')}).join('\r\n');
   var bl=new Blob(['\ufeff'+s],{type:'text/csv;charset=utf-8'});var a=D.createElement('a');a.href=URL.createObjectURL(bl);
   a.download='contatti'+(ENTE?'-'+ENTE.replace(/[^A-Za-z0-9]+/g,'_'):'')+(ROLE?'-'+ROLE.replace(/[^A-Za-z0-9]+/g,'_'):'')+'.csv';D.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);
