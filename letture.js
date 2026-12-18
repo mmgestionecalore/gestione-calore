@@ -28,6 +28,7 @@ async function carica(){
   return out}
 
 const GG_BASE=20,GG_CONV=2404;
+window.LCORE={carica:carica,caricaGG:caricaGG,elabora:elabora,chiaveStag:chiaveStag,giorniStag:giorniStag,T:T,GG_CONV:GG_CONV,GG_BASE:GG_BASE};
 async function pagina(tab,sel){let out=[],da=0;for(;;){const{data,error}=await sb.from(tab).select(sel).order('giorno').range(da,da+999);if(error)throw error;out=out.concat(data||[]);if(!data||data.length<1000)break;da+=1000}return out}
 async function caricaGG(){const m={};
   const[p1,p2]=await Promise.all([pagina('gradi_giorno_storico','giorno,gg').catch(()=>null),pagina('gradi_giorno','giorno,t_media,misure').catch(()=>null)]);
