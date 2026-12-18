@@ -279,4 +279,11 @@ W.consTest=async function(q,opt){
     res:R.res.map(function(r){return{n:r.src.nome,k:r.src.k,sc:Math.round(r.score*10)/10,lab:r.pas.map(function(p){return p.lab?p.lab[1].slice(0,45):'-'}),t:r.pas.map(function(p){return r.src.tx.slice(p.a,p.a+110).replace(/\s+/g,' ')})}})};
 };
 W.consIdxStat=function(){return IDX?{src:IDX.src.length,ch:IDX.N,voc:IDX.V.length}:null};
+/* per l'assistente «Chiedi»: passaggi pertinenti come dati semplici */
+W.consCerca=async function(q,opt,dati){
+  opt=opt||{};var I=await costruisci(dati||[]);var R=search(I,q,opt);
+  return R.res.slice(0,opt.max||6).map(function(r){var m=r.src.meta||{};
+    return{nome:r.src.nome,tipo:m.tipo||'',fonte:m.fonte||'',ambito:m.ambito||'',data_atto:m.data_atto||'',kind:r.src.k,score:Math.round(r.score*10)/10,
+      passaggi:r.pas.map(function(p){return{lab:p.lab?p.lab[1]:'',testo:r.src.tx.slice(p.a,Math.min(p.b,p.a+(opt.maxch||900))).replace(/[ \t]+/g,' ').replace(/\n{2,}/g,'\n').trim()}})}});
+};
 })();
