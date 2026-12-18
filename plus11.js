@@ -7,7 +7,7 @@ var fN=function(v){return Number(v).toLocaleString('it-IT',{maximumFractionDigit
 var TIT={gas:'Gas (PDR)',luce:'Energia elettrica (POD)',tlr:'Teleriscaldamento (POD)',acqua:'Acqua (stacco)'};
 var ORD=['gas','tlr','luce','acqua'];
 var css=document.createElement('style');
-css.textContent='.p11 .f{padding:.45rem 0;border-bottom:1px solid rgba(160,120,90,.35);font-size:13px}.p11 .f b{font-size:14px}.p11 .f .m{opacity:.75;font-size:12px;margin-top:2px}.p11 .t{margin:.7rem 0 .2rem;font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.7}.p11 .bad{color:#ff8a6b;font-weight:600}.p11 details summary{cursor:pointer;font-size:12px;opacity:.8}';
+css.textContent='.p11 .f{padding:.45rem 0;border-bottom:1px solid rgba(160,120,90,.35);font-size:13px}.p11 .f b{font-size:14px}.p11 .f .m{opacity:.75;font-size:12px;margin-top:2px}.p11 .t{margin:.7rem 0 .2rem;font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.7}.p11 .bad{color:#ff8a6b;font-weight:600}.p11 details summary{cursor:pointer;font-size:12px;opacity:.8}@media print{.p11h{display:none!important}.p11k{position:static!important;overflow:visible!important;max-height:none!important;height:auto!important;transform:none!important;background:#fff!important;color:#000!important;border:0!important;box-shadow:none!important;width:auto!important;max-width:none!important;padding:0!important;margin:0!important;display:block!important}.p11k *{color:#000!important}body.p11-pm .p11k button,body.p11-pm .p11k input{display:none!important}}';
 document.head.appendChild(css);
 function oggi(){return new Date().toISOString().slice(0,10)}
 function riga(f){
@@ -56,10 +56,17 @@ var r=await sb.from('forniture').select('*').eq('impianto_id',imp.id).order('tip
 var L=r.data||[];if(!L.length)return;
 var by={};L.forEach(function(f){(by[f.tipo]=by[f.tipo]||[]).push(f)});
 var c=document.createElement('div');c.id='p11f';c.className='p11';c.style.cssText='margin:.8rem 0;padding:.6rem 0;border-top:1px solid rgba(160,120,90,.5)';
-c.innerHTML='<h3 class="ch">Forniture e contratti <span class="muted">('+L.length+')</span></h3>'+ORD.filter(function(t){return by[t]}).map(function(t){return '<div class="t">'+TIT[t]+' ('+by[t].length+')</div>'+by[t].map(riga).join('')}).join('')+'<p class="muted" style="font-size:11px;margin-top:.5rem">Fonte: file Elenco PDR/POD e liste UL (dicembre 2026). Per la modifica dei dati usa la ricerca generale.</p>';
+c.innerHTML='<p><button type="button" class="ghost mini" id="p11pr">Stampa / salva PDF</button></p><h3 class="ch">Forniture e contratti <span class="muted">('+L.length+')</span></h3>'+ORD.filter(function(t){return by[t]}).map(function(t){return '<div class="t">'+TIT[t]+' ('+by[t].length+')</div>'+by[t].map(riga).join('')}).join('')+'<p class="muted" style="font-size:11px;margin-top:.5rem">Fonte: file Elenco PDR/POD e liste UL (dicembre 2026). Per la modifica dei dati usa la ricerca generale.</p>';
 kv.parentNode.insertBefore(c,kv.nextSibling);
 }catch(e){}finally{busy=0}
 }
+function stampa11(){var kv=document.querySelector('dl.kv');if(!kv)return;var mk=[],hd=[];
+for(var n=kv;n&&n!==document.body;n=n.parentNode){[].forEach.call(n.parentNode.children,function(s){if(s!==n&&s.tagName!=='STYLE'&&s.tagName!=='SCRIPT'&&!s.classList.contains('p11h')){s.classList.add('p11h');hd.push(s)}});n.classList.add('p11k');mk.push(n)}
+var h=document.createElement('p');h.id='p11pd';h.style.cssText='font-size:11px;margin:0 0 .5rem';h.textContent='Gestione Calore · MM S.p.A. · scheda stampata il '+FD(oggi());kv.parentNode.insertBefore(h,kv.parentNode.firstChild);
+document.body.classList.add('p11-pm');
+var fine=function(){document.body.classList.remove('p11-pm');hd.forEach(function(s){s.classList.remove('p11h')});mk.forEach(function(s){s.classList.remove('p11k')});var x=document.getElementById('p11pd');if(x)x.remove();window.removeEventListener('afterprint',fine)};
+window.addEventListener('afterprint',fine);setTimeout(function(){try{window.print()}catch(e){fine()}},150);setTimeout(fine,60000)}
+document.addEventListener('click',function(ev){if(ev.target&&ev.target.id==='p11pr')stampa11()});
 var main=document.getElementById('main'),pend=0;
 new MutationObserver(function(){if(!pend){pend=1;setTimeout(function(){pend=0;passo()},400)}}).observe(document.body,{childList:true,subtree:true});
 window.addEventListener('hashchange',function(){last='';var o=document.getElementById('p11f');if(o)o.remove()});
