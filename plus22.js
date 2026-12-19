@@ -66,6 +66,7 @@ c+='#gxPagL i{position:relative;width:17px;height:17px;margin-right:6px;vertical
 ['gk','gm','ga','gw'].forEach(function(g,i){c+='#gxPagL span:nth-child('+(i+1)+') i::after{'+M(g)+'}'});
 
 /* 6) calendario e polso del lavoro */
+c+='.gx7-d.late .gx7-n::after{'+MK+M('w')+'width:.85em;height:.85em;margin-left:.25em;vertical-align:-.1em}';
 c+='.gx7-leg i.sca,.gx7-leg i.att,.gx7-leg i.pro,.gx7-day li i{position:relative;width:15px;height:15px;border-radius:4px;vertical-align:-3px}.gx7-day li i{margin-top:2px}';
 c+='.gx7-leg i.sca::after,.gx7-leg i.att::after,.gx7-leg i.pro::after,.gx7-day li i::after{content:"";position:absolute;top:2px;left:2px;right:2px;bottom:2px;background:'+INK+';'+MI+'}';
 c+='.gx7-leg i.sca::after,.gx7-day li.sca i::after{'+M('cal')+'}.gx7-leg i.att::after,.gx7-day li.att i::after{'+M('chk')+'}.gx7-leg i.pro::after,.gx7-day li.pro i::after{'+M('bel')+'}';
