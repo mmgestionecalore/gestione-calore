@@ -349,8 +349,10 @@ async function apri(k){schedaCt=null;
   if(k==='riferimenti')return normVista();
   const m=MODULI[k];
   const{data,error}=await leggiTutto(m);
+  if(corrente!==k)return;
   if(error){$('#main').innerHTML='<p class="late">Errore di lettura: '+esc(error.message)+'</p>';return}
   if(k==='impianti'){await caricaDocTxt();const ce=await leggiTutto(MODULI.censimento);censAll=ce.data||[];const st=await sb.from('impostazioni').select('valore').eq('chiave','allineamento_sharepoint').maybeSingle();allineato=st&&st.data?st.data.valore:null}
+  if(corrente!==k)return;
   dati=data;disegna();
 }
 async function altroVista(){
