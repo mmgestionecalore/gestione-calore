@@ -231,7 +231,7 @@ function vai(id){
     if(id==='scad'){if(!mostra($('p10s'))&&!mostra($('p13pm'))&&typeof apri==='function')apri('scadenze');return}
     if(id==='oggi'){
       if(mostra($('p10p'))||mostra($('p13pm')))return;
-      var cal=D.querySelector('#apOggi [data-pv="cal"]');
+      var cal=D.querySelector('#apOggi .gx7-cc');
       if(cal)cal.click();else if(typeof apri==='function')apri('scadenze');
       return;
     }
