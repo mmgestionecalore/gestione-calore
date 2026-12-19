@@ -244,7 +244,7 @@ function fmt(s){
   var L=[];
   var hold=function(u,l){L.push([u,l]);return'\u0004'+(L.length-1)+'\u0005'};
   s=String(s==null?'':s);
-  s=s.replace(/\[([^\]\n]{1,200})\]\((https:\/\/[^\s)]{4,600})\)/g,function(m,l,u){return hold(u,l)});
+  s=s.replace(/\[([^\]\n]{1,200})\]\((https:\/\/(?:[^\s()]|\([^\s()]*\)){4,600})\)/g,function(m,l,u){return hold(u,l)});
   s=s.replace(/(^|[\s(])(https:\/\/[^\s)<>"']{4,600})/g,function(m,p,u){var t=u.replace(/[.,;:!?]+$/,'');return p+hold(t,t.length>50?t.slice(0,47)+'…':t)+u.slice(t.length)});
   s=autolink(s);
   var h=esc(s).split('\n').map(function(l){l=l.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');if(/^\s*#{1,6}\s+/.test(l))return'<div class="chx-t" style="margin-top:8px">'+l.replace(/^\s*#{1,6}\s+/,'')+'</div>';if(/^\s*[-*]\s+/.test(l))return'<div style="padding-left:14px;text-indent:-10px">• '+l.replace(/^\s*[-*]\s+/,'')+'</div>';if(/^\s*-{3,}\s*$/.test(l))return'<hr style="border:0;border-top:1px solid #4a2c18;margin:6px 0">';return l===''?'<div style="height:6px"></div>':'<div>'+l+'</div>'}).join('');
