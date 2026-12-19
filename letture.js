@@ -141,7 +141,7 @@ window.GCV.letture=async function(){
       dv(r.d,'secco rispetto a '+sLab(st.y-1)+' ('+r.nc+' contatori con copertura \u226580%)')+
       dv(r.dn,'normalizzato ai GG rispetto a '+sLab(st.y-1)+' ('+r.ncn+' contatori)')+
       '<div class="lc-bars">'+(()=>{const v=anni.map(y=>({y,r:sommaGruppo(g.s,y)})),val=x=>st.m==='n'?x.r.nt:x.r.tot;const mx=Math.max(1,...v.map(val));return v.map(x=>{const q=val(x);return '<div class="lc-b" title="'+sLab(x.y)+': secco '+fN(x.r.tot,dc)+' \u00b7 normalizzato '+(x.r.nn?fN(x.r.nt,dc):'\u2013')+' '+g.u+' \u00b7 copertura '+fN(x.r.cp*100)+'%"><em>'+(q?fN(q/(dc?1:1000),0)+(dc?'':'k'):'')+'</em><i class="'+(x.r.cp<.7?'pz ':'')+(x.y===st.y?'sel':'')+'" style="height:'+Math.round(q/mx*90)+'px"></i><span>'+String(x.y).slice(2)+'/'+String(x.y+1).slice(2)+'</span></div>'}).join('')})()+'</div>'+
-      '<div class="lc-s">Barre chiare: stagione con copertura delle letture sotto il 70%.</div></div>'}).join('')+'</div>';
+      '<div class="lc-s">Barre chiare e tratteggiate: stagione con copertura delle letture sotto il 70%.</div></div>'}).join('')+'</div>';
     // tabella
     const q=st.q.toLowerCase();
     const R=Sf.filter(s=>(s.cons[st.y]>0||s.cov[st.y]>0)&&(!q||(s.imp+' '+s.lab).toLowerCase().includes(q))).sort((a,b)=>(b.cons[st.y]||0)-(a.cons[st.y]||0));
