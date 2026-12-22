@@ -556,7 +556,7 @@ async function calcolaRiga(v){
   }else if((m=q.match(/^(chiama|telefona|scrivi a|contatto)\b\s*(.*)$/i))){
     const n=m[2].trim().replace(/[,()%*]/g,' ');
     if(n.length>=2&&!modoOff){const{data}=await sb.from('contatti').select('*').or('nome.ilike.%'+n+'%,ente.ilike.%'+n+'%,ruolo.ilike.%'+n+'%').limit(8);if(tok!==cmdTok)return;
-      (data||[]).forEach(c=>{const tel=String(c.telefono||'').split(/[;\/]/)[0].replace(/[^\d+]/g,'');
+      (data||[]).forEach(c=>{const tel=String(c.telefono||'').split(/[;\/,]/)[0].replace(/[^\d+]/g,'');
         if(tel)R.push({ic:'contatti',t:'Chiama '+esc(c.nome||''),s:esc([c.ruolo,c.ente,c.telefono].filter(Boolean).join(' · ')),f:()=>{location.href='tel:'+tel}});
         if(c.email)R.push({ic:'contatti',t:'Scrivi a '+esc(c.nome||''),s:esc(c.email),f:()=>{location.href='mailto:'+String(c.email).split(/[;,\s]/)[0]}})})}
     if(!R.length){mostraRis([],n.length<2?'Scrivi almeno due lettere del nome.':'Nessun contatto trovato.');return}
