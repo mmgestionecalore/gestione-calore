@@ -10,7 +10,7 @@ function contenitore(){
  var b=$('p10b');if(b&&b.querySelector('h3'))return b;
  var dl=$('dlg'),f=$('p11f');if(dl&&dl.open&&f)return f;return null;
 }
-function tl(s){return String(s||'').replace(/[^0-9+]/g,'')}
+function tl(s){return String(s||'').split(/[;\/,]/)[0].replace(/[^0-9+]/g,'')}
 function scheda(x,togli){
  return '<div class="p17-c"><b>'+esc(x.nome||'(senza nome)')+'</b><span>'+esc([x.ente,x.ruolo].filter(Boolean).join(' · '))+'</span>'+
   (x.telefono?'<a href="tel:'+esc(tl(x.telefono))+'">Chiama '+esc(x.telefono)+'</a>':'')+(x.email?'<a href="mailto:'+esc(x.email)+'">Scrivi</a>':'')+
