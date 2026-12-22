@@ -519,7 +519,7 @@ function rubricaCont(rows){
     var rk=rbKind(r.ente),c=cur?col:RB_COL[rk];
     var tel=String(r.telefono||'').trim(),ml=String(r.email||'').trim();
     h+='<div class="rb-r" data-id="'+esc(r.id)+'" data-i="'+esc(L)+'"><div class="rb-av" style="border-color:'+c+';color:'+c+'">'+esc(ini)+'</div><div class="rb-nm"><b>'+esc(nm||'(senza nome)')+'</b><span>'+esc([r.ruolo,cur?'':r.ente].filter(Boolean).join(' · '))+'</span></div>';
-    if(tel)h+='<span class="rb-t">'+esc(tel)+'</span><a class="rb-b" href="tel:'+esc(tel.replace(/[^0-9+]/g,''))+'" aria-label="Chiama" style="background:'+c+'"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1b110b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></a>';
+    if(tel)h+='<span class="rb-t">'+esc(tel)+'</span><a class="rb-b" href="tel:'+esc(tel.split(/[;\/,]/)[0].replace(/[^0-9+]/g,''))+'" aria-label="Chiama" style="background:'+c+'"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1b110b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></a>';
     if(ml)h+='<a class="rb-b" href="mailto:'+esc(ml)+'" aria-label="Scrivi" style="border:2px solid '+c+'"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="'+c+'" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></a>';
     h+='</div>';
   });
@@ -1831,7 +1831,7 @@ async function chiChiamo(r){
   const w=bm.replace(/[,()%*]/g,' ').split(/\s+/).filter(Boolean);
   const{data}=await sb.from('contatti').select('nome,ente,email,telefono').ilike('nome','%'+w[w.length-1]+'%').limit(10);
   const c=(data||[]).find(x=>norm(x.nome)===norm(bm))||(data||[]).find(x=>w.every(p=>norm(x.nome).includes(norm(p))));
-  const tel=c&&String(c.telefono||'').replace(/[^\d+]/g,'');
+  const tel=c&&String(c.telefono||'').split(/[;\/,]/)[0].replace(/[^\d+]/g,'');
   return h+'<div class="crit" style="border-left-color:#1565c0"><b>'+gcI('pompa')+' Chi chiamo</b><p>Building Manager: '+esc(bm)+(c&&c.telefono?' · <a href="tel:'+esc(tel)+'">'+esc(c.telefono)+'</a>':'')+(c&&c.email?' · <a href="mailto:'+esc(c.email)+'">'+esc(c.email)+'</a>':'')+'</p></div>';
 }
 async function caldaieVista(){
