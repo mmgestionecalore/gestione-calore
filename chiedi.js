@@ -298,7 +298,7 @@ function monta(){
   function agente(){
     if(window.CHXA)return Promise.resolve(window.CHXA);
     if(AGP)return AGP;
-    AGP=new Promise(function(ok,no){var sc=document.createElement('script');sc.src='agente.js?v=6';sc.onload=function(){window.CHXA?ok(window.CHXA):(AGP=null,no(new Error('motore delle domande non disponibile')))};sc.onerror=function(){AGP=null;no(new Error('non riesco a caricare il motore delle domande'))};document.head.appendChild(sc)});
+    AGP=new Promise(function(ok,no){var sc=document.createElement('script');sc.src='agente.js?v=7';sc.onload=function(){window.CHXA?ok(window.CHXA):(AGP=null,no(new Error('motore delle domande non disponibile')))};sc.onerror=function(){AGP=null;no(new Error('non riesco a caricare il motore delle domande'))};document.head.appendChild(sc)});
     return AGP;
   }
   var ETI={cerca:'ricerca nei dati',scheda_impianto:'scheda impianto',elenca_impianti:'elenco impianti',interroga:'tabelle',consumi:'consumi e letture',normativa:'normativa'};

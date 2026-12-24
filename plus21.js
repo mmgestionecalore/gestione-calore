@@ -1,5 +1,5 @@
 /* plus21.js — «Oggi» più corto
-   1) striscia «Adesso» in cima: 6 numeri tappabili (scaduti, oggi, da fare, letture da verificare, Legionella, conti)
+   1) striscia «Adesso» in cima: 5 numeri tappabili (scaduti, oggi, da fare, letture da verificare, Legionella); i conti sono in «Questioni aperte» (plus24)
    2) riquadri ripiegabili che ricordano come li lasci (per dispositivo)
    Usa solo dati già presenti nell'app. */
 (function(){
@@ -25,8 +25,8 @@ var css=[
 '#home .ad-strip .ad-hd{margin:0 0 .5rem}',
 '#home .ad-strip .ad-up{margin-left:auto;font:500 12px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-transform:none;letter-spacing:0;white-space:nowrap}',
 '.ad-tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.6rem}',
-'.ad-tiles>.ad-t{grid-column:span 2}',
-'@media (min-width:760px){.ad-tiles{grid-template-columns:repeat(6,minmax(0,1fr))}.ad-tiles>.ad-t{grid-column:auto}}',
+'.ad-tiles>.ad-t{grid-column:span 2}.ad-tiles>.ad-t:nth-child(n+4){grid-column:span 3}',
+'@media (min-width:760px){.ad-tiles{grid-template-columns:repeat(5,minmax(0,1fr))}.ad-tiles>.ad-t,.ad-tiles>.ad-t:nth-child(n+4){grid-column:auto}}',
 '#home .ad-strip .kpi.ad-t{position:relative;min-width:0;min-height:88px;padding:.55rem .7rem .6rem;gap:.1rem;justify-content:flex-start;animation:none;overflow-wrap:anywhere}',
 'main.dk #home .ad-strip .kpi.ad-t{padding:9px 11px}',
 '#home .ad-strip .kpi.ad-t b{font-size:32px;line-height:1.05}',
@@ -51,7 +51,7 @@ var css=[
 var st=D.createElement('style');st.id='ad21css';st.textContent=css;D.head.appendChild(st);
 
 /* ---------- numeri della striscia ---------- */
-var TILES=[['scad','Scaduti'],['oggi','Oggi'],['fare','Da fare'],['lett','Letture'],['leg','Legionella'],['conti','Conti']];
+var TILES=[['scad','Scaduti'],['oggi','Oggi'],['fare','Da fare'],['lett','Letture'],['leg','Legionella']];
 var base=null,baseT=0,baseP=null,errore=false;
 
 function calcola(sc,at){

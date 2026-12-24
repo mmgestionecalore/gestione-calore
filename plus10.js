@@ -333,41 +333,8 @@ d.innerHTML=h||'<p class="muted">Nessun dettaglio collegato.</p>';
 };
 }catch(e){b.innerHTML='<p class="muted">Rubrica non disponibile.</p>'}
 }
-async function consumiAnomali(){
-var b=document.getElementById('p10b');if(!b)return;
-b.innerHTML='<p class="muted">Analizzo le letture rispetto ai gradi giorno…</p>';
-try{
-var rs=await Promise.all([tuttiP('letture','lista,impianto,attivita,lettura,data','data'),tuttiP('gradi_giorno_storico','giorno,gg','giorno'),tuttiP('gradi_giorno','giorno,t_media','giorno')]);
-if(!document.getElementById('p10b'))return;
-var GG={};rs[2].forEach(function(x){if(x.t_media!=null)GG[String(x.giorno).slice(0,10)]=Math.max(0,20-Number(x.t_media))});
-rs[1].forEach(function(x){if(x.gg!=null)GG[String(x.giorno).slice(0,10)]=Number(x.gg)});
-var og=OGGI(),S={};
-rs[0].forEach(function(r){if(r.lettura==null||!r.data)return;var k=r.lista+'|'+r.impianto+'|'+r.attivita;(S[k]=S[k]||[]).push({d:String(r.data).slice(0,10),v:Number(r.lettura)})});
-var sommaGG=function(a,b2){var s=0,t=addD(a,1),n=0;while(t<=b2&&n<800){s+=GG[t]||0;t=addD(t,1);n++}return s};
-var med=function(a){var x=a.slice().sort(function(p,q){return p-q}),m=Math.floor(x.length/2);return x.length%2?x[m]:(x[m-1]+x[m])/2};
-var out=[],neg=[];
-Object.keys(S).forEach(function(k){
-var a=S[k].sort(function(p,q){return p.d.localeCompare(q.d)});if(a.length<5)return;
-var iv=[];
-for(var i=1;i<a.length;i++){var gg=sommaGG(a[i-1].d,a[i].d),dl=a[i].v-a[i-1].v,gn=diffG(a[i].d,a[i-1].d);iv.push({d:a[i].d,da:a[i-1].d,dl:dl,gg:gg,gn:gn})}
-var last=iv[iv.length-1];if(!last||last.gn<2||last.gn>75||diffG(og,last.d)>120)return;
-var p=k.split('|'),nome=p[1],att=p[2];
-if(last.dl<0){neg.push({n:nome,att:att,d:last.d,dl:last.dl});return}
-var prev=iv.slice(0,-1).filter(function(x){return x.dl>=0&&x.gg>=15&&x.gn>=3&&x.gn<=75}).map(function(x){return x.dl/x.gg});
-if(prev.length<3||last.gg<15)return;
-var m=med(prev);if(!(m>0))return;
-var rate=last.dl/last.gg,rt=rate/m;
-if(rt>1.6||rt<0.4)out.push({n:nome,att:att,d:last.d,da:last.da,dl:last.dl,gg:last.gg,rt:rt,m:m});
-});
-out.sort(function(x,y){return Math.abs(Math.log(y.rt))-Math.abs(Math.log(x.rt))});
-var un=function(att){var u=/\[(\w+)\]/.exec(att);return u?' '+u[1]:''};
-var tipo=function(att){return /CH4/i.test(att)?'gas':'calore'};
-b.innerHTML='<p><button type="button" class="ghost mini" id="p10bk">← Indietro</button></p><h3 style="margin:.2rem 0">Consumi anomali</h3><p class="muted" style="margin:.1rem 0">Confronto tra l’ultimo periodo di lettura e lo storico dello stesso contatore, in rapporto ai gradi giorno (base 20 °C). Segnala valori oltre +60% o sotto −60% della mediana. È solo un indizio da verificare, non una diagnosi.</p>'+
-(out.length?'<div class="p10-g">Fuori dalla norma ('+out.length+')</div><ul class="p8-l">'+out.slice(0,40).map(function(x){var pct=Math.round((x.rt-1)*100);return '<li><span class="p8-d'+(x.rt>1?' p8-late':'')+'">'+FD(x.d)+'</span><span><b>'+E(x.n)+'</b> <span class="muted">'+tipo(x.att)+' · '+fN(x.dl)+un(x.att)+' dal '+FD(x.da)+' · '+fN(x.gg)+' GG</span><br><span class="'+(x.rt>1?'p8-late':'muted')+'">'+(pct>0?'+':'')+pct+'% rispetto al solito per grado giorno</span></span></li>'}).join('')+'</ul>':'<p class="muted">Nessun contatore fuori norma nell’ultimo periodo letto.</p>')+
-(neg.length?'<div class="p10-g">Lettura inferiore alla precedente ('+neg.length+')</div><ul class="p8-l">'+neg.slice(0,20).map(function(x){return '<li><span class="p8-d p8-late">'+FD(x.d)+'</span><span><b>'+E(x.n)+'</b> <span class="muted">'+tipo(x.att)+' · '+fN(x.dl)+un(x.att)+' (possibile errore di lettura o sostituzione contatore)</span></span></li>'}).join('')+'</ul>':'');
-document.getElementById('p10bk').onclick=function(){risultati(document.getElementById('p10q').value)};
-}catch(e){b.innerHTML='<p class="muted">Analisi non riuscita.</p>'}
-}
+/* il vecchio confronto valutava solo intervalli fino a 75 giorni, quindi quasi nessun contatore: ora c'è il controllo in Letture (plus24) */
+function consumiAnomali(){chiudi();apri('letture')}
 function stampaScheda(){
 var pn=document.querySelector('.p10-pn');if(!pn)return;
 var h=document.createElement('p');h.id='p10pd';h.style.cssText='font-size:11px;margin:0 0 .5rem';h.textContent='Gestione Calore · MM S.p.A. · scheda stampata il '+FD(OGGI());

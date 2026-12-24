@@ -59,7 +59,7 @@ var g=document.querySelector('#home > div.grid');
 if(!g)return;
 if(!document.getElementById('p9b')){var b=document.createElement('div');b.className='card';b.id='p9b';b.innerHTML='<p class="muted">Controllo le copie di sicurezza…</p>';g.parentNode.insertBefore(b,g);riempi(b,backupCard)}
 var og=OGGI();
-if(og>='2026-12-21'&&og<='2027-01-31'&&!document.getElementById('p9f')){var f=document.createElement('div');f.className='card';f.id='p9f';f.innerHTML='<p class="muted">Controllo le letture di fine anno…</p>';g.parentNode.insertBefore(f,g);riempi(f,fineAnnoCard)}
+if(!window.GCQ&&og>='2026-12-21'&&og<='2027-01-31'&&!document.getElementById('p9f')){var f=document.createElement('div');f.className='card';f.id='p9f';f.innerHTML='<p class="muted">Controllo le letture di fine anno…</p>';g.parentNode.insertBefore(f,g);riempi(f,fineAnnoCard)}
 }
 
 function stampaPasso(){

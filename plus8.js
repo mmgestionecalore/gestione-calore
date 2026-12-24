@@ -107,8 +107,8 @@ if(!g||document.getElementById('p8l'))return;
 if(typeof modoOff!=='undefined'&&modoOff)return;
 var s=document.createElement('div');s.className='card';s.id='p8s';s.innerHTML='<p class="muted">Carico le scadenze…</p>';
 var l=document.createElement('div');l.className='card';l.id='p8l';l.innerHTML='<p class="muted">Controllo le letture…</p>';
-g.parentNode.insertBefore(s,g);g.parentNode.insertBefore(l,g);
-riempi(s,'s',scadCard);riempi(l,'l',lettureCard);
+g.parentNode.insertBefore(l,g); /* le scadenze sono già in «Adesso» e «Da tenere d'occhio» */
+riempi(l,'l',lettureCard);
 }
 
 /* ---------- Hub: spunte, filtro, modifica testi ---------- */
