@@ -2045,7 +2045,7 @@ function contabMini(C,S,Q){
   const P=C.per[C.attivo];if(!P)return'';
   const nomi=Object.keys(P).sort(),sez=nomi.map(n=>{
     const L=P[n],vs=['Canone','Extra-canone'].filter(v=>L.voci[v]&&L.voci[v].tetto);
-    return vs.length?'<div><b>'+esc(n.replace('LOTTO','Lotto'))+' <span class="muted" style="font-weight:400">· '+esc(C.attivo)+'</span></b>'+vs.map(v=>vriga(v,L.voci[v],1)).join('')+'</div>':'';
+    return vs.length?'<div><b>'+esc(n.replace('LOTTO','Lotto'))+' <span class="muted" style="font-weight:400">· '+esc(C.attivo)+'</span></b>'+vs.map(v=>vriga(v,L.voci[v],1)).join('')+(()=>{const p='Primo triennio',x=C.attivo!==p&&C.per[p]&&C.per[p][n]&&C.per[p][n].voci['Extra-canone'];return x&&x.tetto?vriga('Extra-canone primo triennio (ordini ancora in arrivo)',x,1):''})()+'</div>':'';
   }).join('');
   const xs=['TLR','LEGIONELLA'].map(n=>{const q=(Q||[]).filter(r=>r.lotto===n);if(!q.length)return'';const C2=calcContab((S||[]).filter(r=>r.lotto===n),q),L2=(C2.per[C2.attivo]||{})[n];if(!L2)return'';const vs=['Canone','Extra-canone'].filter(x=>L2.voci[x]&&L2.voci[x].tetto);return vs.length?'<div><b>'+(n==='TLR'?'TLR':'Legionella')+'</b>'+vs.map(x=>vriga(n==='TLR'&&x==='Canone'?'Utenze (quota consumo)':x,L2.voci[x],1)).join('')+'</div>':''}).join('');
   const tutto=sez+xs;

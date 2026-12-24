@@ -105,9 +105,10 @@ function stato(id){
     return{n:L,t:L?'wa':'ok',s:L?'da verificare':'tutto a posto',x:L+(L===1?' lettura':' letture')+' con possibili errori o con una nota (ultimi 45 giorni)'};
   }
   if(id==='conti'){
-    var G=W.GCConti,k=G&&G.allarmi?G.allarmi():null;
+    var G=W.GCConti,k=G&&G.allarmi?G.allarmi():false;
+    if(k===false)return{n:'–',t:'',s:'non disponibile'};
     if(k==null)return{n:'…',t:'',s:'in calcolo'};
-    return{n:k,t:k?'wa':'ok',s:k?'da vedere':'tutto torna',x:'Controllo conti dei Lotti 1 e 2: SAL e quadro economico a confronto'};
+    return{n:k,t:k?'wa':'ok',s:k?'da chiarire':'in ordine',x:'Controllo conti dei Lotti 1 e 2: SAL e quadro economico a confronto'};
   }
   if(!b)return{n:'–',t:'',s:errore?'non disponibile':'in calcolo…'};
   if(id==='scad'){
@@ -271,6 +272,8 @@ D.addEventListener('click',function(e){
 },true);
 
 /* ---------- aggancio alla pagina Oggi ---------- */
+function conti(f){if(W.GCConti)W.GCConti.stato(f).then(disegnaStrip,disegnaStrip)}
+W.__adConti=conti; /* plus23 si carica dopo: quando è pronto chiede di aggiornare la casella */
 var busy=false,obs=null;
 function passo(){
   if(busy)return;
@@ -279,7 +282,7 @@ function passo(){
   try{
     var nuova=posiziona(h);
     disegnaStrip();
-    if(nuova){carica(false).then(disegnaStrip);if(W.GCConti)W.GCConti.stato().then(disegnaStrip,function(){})}
+    if(nuova){carica(false).then(disegnaStrip);conti(false)}
     carte(h);bottoneTutti();
   }catch(e){}
   busy=false;
@@ -294,10 +297,10 @@ try{
 obs=new MutationObserver(passo);
 obs.observe(D.body,{childList:true,subtree:true});
 D.addEventListener('visibilitychange',function(){
-  if(D.visibilityState==='visible'&&$('adStrip')&&Date.now()-baseT>60000)carica(true).then(disegnaStrip);
+  if(D.visibilityState==='visible'&&$('adStrip')&&Date.now()-baseT>60000){carica(true).then(disegnaStrip);conti(true)}
 });
 setInterval(function(){
-  if(D.visibilityState==='visible'&&$('adStrip')&&Date.now()-baseT>300000)carica(true).then(disegnaStrip);
+  if(D.visibilityState==='visible'&&$('adStrip')&&Date.now()-baseT>300000){carica(true).then(disegnaStrip);conti(true)}
 },60000);
 passo();
 })();
