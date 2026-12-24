@@ -174,7 +174,7 @@ function disegna(){
     if(!ST.length)h+='<div class="qs-v">Nessuna questione aperta.</div>';
     if(!FONTI.conti||!FONTI.lett)h+='<div class="qs-v">Controllo incompleto: '+(!FONTI.conti?'conti':'')+(!FONTI.conti&&!FONTI.lett?' e ':'')+(!FONTI.lett?'letture':'')+' non disponibili adesso. <button data-q="ric">Riprova</button></div>';
   }
-  h+='</div><div class="qs-i">'+(ST.length>MAX?'<button data-q="tutte">'+(tutteR?'Mostra meno':'Mostra tutte ('+ST.length+')')+'</button>':'')+'Prepara incontro: '+['L1','L2','TLR'].map(function(l){return'<button data-q="inc" data-l="'+l+'">'+NOMI[l]+'</button>'}).join('')+'<button data-q="appr">Posso approvare un ordine?</button></div>';
+  h+='</div><div class="qs-i">'+(ST.length>MAX?'<button data-q="tutte">'+(tutteR?'Mostra meno':'Mostra tutte ('+ST.length+')')+'</button>':'')+'Prepara incontro: '+['L1','L2','TLR'].map(function(l){return'<button data-q="inc" data-l="'+l+'">'+NOMI[l]+'</button>'}).join('')+'</div>';
   b.innerHTML=h;
 }
 /* ---------- finestre ---------- */
@@ -230,7 +230,6 @@ D.addEventListener('click',async function(e){
   var t=e.target&&e.target.closest&&e.target.closest('[data-q]');if(!t)return;e.preventDefault();var q=ST&&ST[+t.dataset.i],k=t.dataset.q;
   if(k==='tutte'){tutteR=!tutteR;disegna()}
   else if(k==='ric')carica(true);
-  else if(k==='appr'){await apri('contabilita');setTimeout(function(){var b=$('ccx0');if(b){b.scrollIntoView({block:'center'});b.focus()}},400)}
   else if(k==='inc')incontro(t.dataset.l);
   else if(k==='prep')preparaRichiesta(q.l,[q]);
   else if(k==='chiar')chiarisci(q);

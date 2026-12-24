@@ -31,7 +31,7 @@ function indizio(a,diff){
   return t.length===1?t[0]:null;
 }
 /* motore: solo calcolo, nessun accesso alla pagina */
-function lottoStato(l,S,Q,appr,oggi){
+function lottoStato(l,S,Q,oggi){
   var tutti=S.filter(function(s){return s.lotto===l}),ok=tutti.filter(function(s){return s.stato!=='Annullato'}),P1='Primo triennio';
   var P2=null;Q.concat(ok).forEach(function(q){if(q.lotto===l&&/^Rinnovo/.test(q.periodo||''))P2=q.periodo});
   var per=function(p,t){return ok.filter(function(s){return(s.periodo||P1)===p&&s.tipo===t})};
@@ -102,9 +102,9 @@ function lottoStato(l,S,Q,appr,oggi){
   }
   if(og>=ini2&&P2&&!te)add('wa','ex','Manca l’extra-canone del rinnovo nel quadro economico','');
   if(te&&fe1){
-    var x2=per(P2,'Extra-canone'),ap=appr&&appr[l],e=prev(te,somma(x2),fe1/36,ini2,og,x2.length,ap?Math.max(0,r2(ap.imp-somma(x2.filter(function(s){return s.emissione&&s.emissione>ap.al})))):null);o.extra=e;if(ap){e.approvati=ap;e.vecchio=(og-dt(ap.al))/864e5>45}
+    var x2=per(P2,'Extra-canone'),e=prev(te,somma(x2),fe1/36,ini2,og,x2.length);o.extra=e;
     var ba=e.origine==='rinnovo'?'del rinnovo':'del primo triennio';
-    var nota=e.dichiarato!=null?' Impegnati '+eu(e.impegnato)+', compresi gli ordini approvati in SAP al '+it(e.approvati.al)+'.':' Conto come già impegnati '+eu(e.impegnato)+' (stima): i SAL arrivano mesi dopo gli ordini.';
+    var nota=' Conto come già impegnati '+eu(e.impegnato)+' (stima): i SAL arrivano mesi dopo gli ordini.';
     if(e.esaurito)add('ko','ex','Extra-canone del rinnovo esaurito','Tetto '+eu(te)+', emessi '+eu(e.emesso)+'.',{imp:e.emesso});
     else if(e.ritmo>e.sostenibile*1.001)add('wa','ex','Extra-canone: al ritmo '+ba+' finisce verso '+mese(e.finisce)+', '+quanto(e.anticipo),'Ritmo '+eu(e.ritmo)+' al mese'+(e.origine==='rinnovo'?'':', e può salire con i SAL ancora in arrivo')+'. Da qui a '+mese(e.fine)+' il tetto regge spendendo al massimo '+eu(e.sostenibile)+' al mese.'+nota,{conta:false});
     else add('ok','ex','Extra-canone: il tetto regge fino a '+mese(e.fine),'Ritmo '+ba+' '+eu(e.ritmo)+' al mese, massimo sostenibile '+eu(e.sostenibile)+'.'+nota);
@@ -115,11 +115,11 @@ function lottoStato(l,S,Q,appr,oggi){
 function quanto(m){return m<1?'qualche settimana prima della scadenza':m+(m===1?' mese':' mesi')+' prima della scadenza'}
 /* Previsione prudente. I SAL extra arrivano mesi dopo gli ordini: come già impegnato vale il maggiore tra emesso e ritmo × mesi trascorsi.
    Il ritmo del rinnovo entra solo dopo 12 mesi e 3 SAL, e solo se è più alto di quello storico. */
-function prev(te,emesso,storico,ini2,og,nSal,dich){
+function prev(te,emesso,storico,ini2,og,nSal){
   var da=og>ini2?og:ini2,fine=giorni(mesi(ini2,36),-1),pas=(da-ini2)/864e5/30.4375,mr=Math.max(.5,(fine-da)/864e5/30.4375);
-  var rr=pas>=12&&nSal>=3?emesso/pas:0,rit=Math.max(storico,rr),imp=dich!=null?emesso+dich:Math.min(te,Math.max(emesso,rit*pas)),x=proietta(te-imp,rit,da,fine);
-  return{mesi:mr,dichiarato:dich==null?null:dich,tetto:te,emesso:emesso,residuo:r2(te-emesso),impegnato:r2(imp),disponibile:r2(te-imp),ritmo:r2(rit),ritmoStorico:r2(storico),ritmoRinnovo:rr?r2(rr):null,origine:rr>storico?'rinnovo':'primo triennio',
-    da:iso(da),fine:iso(fine),finisce:x.finisce,anticipo:x.anticipo,sostenibile:r2((te-imp)/mr),esaurito:emesso>=te||imp>=te&&dich!=null};
+  var rr=pas>=12&&nSal>=3?emesso/pas:0,rit=Math.max(storico,rr),imp=Math.min(te,Math.max(emesso,rit*pas)),x=proietta(te-imp,rit,da,fine);
+  return{tetto:te,emesso:emesso,residuo:r2(te-emesso),impegnato:r2(imp),disponibile:r2(te-imp),ritmo:r2(rit),ritmoStorico:r2(storico),ritmoRinnovo:rr?r2(rr):null,origine:rr>storico?'rinnovo':'primo triennio',
+    da:iso(da),fine:iso(fine),finisce:x.finisce,anticipo:x.anticipo,sostenibile:r2((te-imp)/mr),esaurito:emesso>=te};
 }
 function proietta(res,rit,da,fine){var f=giorni(da,Math.round(res/rit*30.4375));return{finisce:iso(f),anticipo:f<fine?Math.floor((fine-f)/864e5/30.4375):0,prima:f<fine}}
 var MESI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
@@ -130,18 +130,8 @@ function salti(num){
   for(i=1;i<num.length;i++){d=r2(Number(num[i].progressivo)-Number(num[i-1].progressivo)-(Number(num[i].netto)||0));if(Math.abs(d)>0.05)out.push(num[i].numero)}
   return out.length?'La sequenza non torna '+(out.length===1?'al SAL ':'ai SAL ')+out.join(', ')+'.':'';
 }
-/* «Posso approvare?»: effetto di un ordine sul tetto. Verifica solo la spesa. */
-function importi(t){
-  t=String(t||'').replace(/[€\s]/g,'');if(!t)return null;var s=0,p=t.split('+');
-  for(var i=0;i<p.length;i++){var x=p[i];if(!/^\d{1,3}(\.\d{3})+(,\d{1,2})?$|^\d+([.,]\d{1,2})?$/.test(x))return NaN;x=/^\d{1,3}(\.\d{3})+(,|$)/.test(x)?x.replace(/\./g,'').replace(',','.'):x.replace(',','.');s+=Number(x)}
-  return s>0?r2(s):NaN;
-}
-function approva(o,X,primo){
-  if(primo){var a=o.extra1.residuo;return{prima:a,dopo:r2(a-X)}}
-  var e=o.extra;return{prima:e.disponibile,dopo:r2(e.disponibile-X),alMesePrima:e.sostenibile,alMese:r2((e.disponibile-X)/e.mesi),peso:e.sostenibile>0?X/e.sostenibile:null};
-}
-function calcola(S,Q,oggi,appr){return['LOTTO 1','LOTTO 2'].map(function(l){return lottoStato(l,S,Q,appr,oggi)}).filter(Boolean)}
-var API={calcola:calcola,importi:importi,approva:approva,mese:mese,eu:eu,it:it};
+function calcola(S,Q,oggi){return['LOTTO 1','LOTTO 2'].map(function(l){return lottoStato(l,S,Q,oggi)}).filter(Boolean)}
+var API={calcola:calcola,mese:mese,eu:eu,it:it};
 if(typeof module!=='undefined'&&module.exports){module.exports=API;return}
 
 /* ================= pagina ================= */
@@ -149,15 +139,13 @@ var W=root,D=document;if(W.GCConti)return;W.GCConti=API;
 function $(i){return D.getElementById(i)}
 function E(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function og(){try{return oggi()}catch(e){return new Date().toLocaleDateString('sv')}}
-var ST=null,stT=0,stP=null,erT=0,AP={};
-function leggiAp(r){AP={};((r&&r.data)||[]).forEach(function(x){try{var v=JSON.parse(x.valore);if(v&&v.imp>=0&&v.al)AP['LOTTO '+x.chiave.slice(-1)]=v}catch(e){}})}
+var ST=null,stT=0,stP=null,erT=0;
 function leggi(forza){
   if(stP)return stP;
   if(erT&&Date.now()-erT<60000&&!forza)return Promise.reject(new Error('lettura non riuscita'));
   if(!forza&&ST&&Date.now()-stT<20000)return Promise.resolve(ST);
-  stP=Promise.all([sb.from('sal').select('*').like('lotto','LOTTO%').limit(5000),sb.from('quadro').select('*').like('lotto','LOTTO%').limit(1000),sb.from('impostazioni').select('chiave,valore').in('chiave',['extra_approvati_L1','extra_approvati_L2'])]).then(function(r){
-    if(!r[2].error)leggiAp(r[2]);
-    if(r[0].error||r[1].error)throw new Error('lettura non riuscita');ST=calcola(r[0].data||[],r[1].data||[],og(),AP);stT=Date.now();erT=0;return ST
+  stP=Promise.all([sb.from('sal').select('*').like('lotto','LOTTO%').limit(5000),sb.from('quadro').select('*').like('lotto','LOTTO%').limit(1000)]).then(function(r){
+    if(r[0].error||r[1].error)throw new Error('lettura non riuscita');ST=calcola(r[0].data||[],r[1].data||[],og());stT=Date.now();erT=0;return ST
   }).catch(function(e){erT=Date.now();throw e}).finally(function(){stP=null});
   return stP;
 }
@@ -175,10 +163,6 @@ var css=D.createElement('style');css.textContent=[
 '.cc-v>i{grid-row:span 3;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 14px Barlow,sans-serif;font-style:normal}',
 '.cc-v.ok>i{background:#1f3a22;color:#a9e4ad}.cc-v.wa>i{background:#4a3a12;color:#ffd985}.cc-v.ko>i{background:#4a1d20;color:#ff9aa6}',
 '.cc-v b{font-weight:600}.cc-v small{font-size:14px;color:#dcc1a4;grid-column:2}.cc-v button{grid-column:2;justify-self:start;margin-top:6px}',
-'.cc-s{border-top:1px dashed #4a2c18;padding-top:12px;color:#e8cfb2;font-size:14px;line-height:1.45}',
-'.cc-pa{font:700 21px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase;color:#fdebd3;margin-bottom:8px}.cc-pr{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}.cc-pr label{display:flex;flex-direction:column;gap:4px;font-weight:600;color:#fdebd3;flex:1 1 190px}.cc-pr label+label{flex:0 1 150px}',
-'.cc-s input,.cc-s select{width:100%;box-sizing:border-box;min-height:44px;background:#140b06;color:#fdebd3;border:1px solid #6b3a1c;border-radius:10px;padding:8px 12px;font:400 16px Barlow,sans-serif}',
-'.cc-s output{display:block;margin-top:10px;font-size:15px;color:#fdebd3}.cc-s output:empty{display:none}.cc-s output.ko b{color:#ff9aa6}.cc-s details{margin-top:8px}.cc-s summary{cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:3px}.cc-pr label>svg,.cc-pr label>.ic{display:none!important}',
 '.cc-h{margin:0;padding:10px 12px;border-radius:10px;background:var(--bg2,#f0e5d6);color:var(--fg,#2b1d16);font-size:14px;line-height:1.4}.cc-h.ko{outline:2px solid var(--ko,#b42318)}',
 '.nav-w{position:relative}#nav{scrollbar-width:none}#nav::-webkit-scrollbar{display:none}',
 '@media (min-width:641px){.nav-w>button{position:absolute;top:0;bottom:1px;width:44px;border:0;border-radius:0;padding:0;font-size:24px;line-height:1;color:var(--ac,#c2410c);cursor:pointer;box-shadow:none}',
@@ -194,26 +178,7 @@ function scheda(x,i){
   x.voci.slice().sort(function(a,b){return pr[a.liv]-pr[b.liv]}).forEach(function(v){
     h+='<div class="cc-v '+v.liv+'"><i aria-label="'+(v.liv==='ok'?'a posto':v.liv==='wa'?'attenzione':'da chiarire')+'">'+SEG[v.liv]+'</i><b>'+E(v.t)+'</b>'+(v.d?'<small>'+E(v.d)+'</small>':'')+(v.manca?'<button type="button" class="sc-b" data-ccm="'+i+'|'+v.manca.dal+'|'+v.manca.al+'">Registra questo SAL</button>':'')+'</div>';
   });
-  if(x.extra){var e=x.extra,k=x.lotto.slice(-1),m=MEM[k]=MEM[k]||{t:'',p:false};
-    h+='<div class="cc-s"><div class="cc-pa">Posso approvare?</div><div class="cc-pr"><label for="ccx'+i+'">Importo dell’ordine, oneri compresi<input id="ccx'+i+'" data-ccx="'+i+'" type="text" inputmode="text" autocomplete="off" placeholder="es. 12.500 + 4.300,50" value="'+E(m.t)+'"></label><label for="ccq'+i+'">Ordine del<select id="ccq'+i+'" data-ccx="'+i+'"><option value="r">rinnovo</option>'+(x.extra1?'<option value="p"'+(m.p?' selected':'')+'>primo triennio</option>':'')+'</select></label></div><output id="cco'+i+'" for="ccx'+i+'"></output>'+
-      '<details><summary>Ordini approvati non ancora a SAL'+(e.approvati?': '+eu(e.approvati.imp)+' al '+it(e.approvati.al)+(e.vecchio?', da aggiornare':''):': non inseriti, uso una stima')+'</summary><div class="cc-pr"><label for="cca'+i+'">Totale del rinnovo, da SAP<input id="cca'+i+'" type="text" autocomplete="off" value="'+(e.approvati?Number(e.approvati.imp).toLocaleString('it-IT',{minimumFractionDigits:2,useGrouping:'always'}):'')+'"></label><button type="button" class="sc-b" data-cca="'+i+'">Salva</button></div></details></div>'}
   return h+'</section>';
-}
-var MEM={}; /* importi in prova: restano quando la pagina si ridisegna */
-function prova(i){
-  var x=ST&&ST[i],c=$('ccx'+i),q=$('ccq'+i),o=$('cco'+i);if(!x||!c)return;var pr=q.value==='p';MEM[x.lotto.slice(-1)]={t:c.value,p:pr};
-  var X=importi(c.value);o.className='';
-  if(X==null){o.textContent='';return}
-  if(isNaN(X)){o.textContent='Importo non riconosciuto. Scrivi per esempio 12.500,50, oppure più importi separati da +.';return}
-  var a=approva(x,X,pr),f=' Verifica solo il tetto di spesa, non la congruità del prezzo.';
-  if(a.dopo<0){o.className='ko';o.innerHTML='<b>Non ci sta.</b> '+eu(X)+' supera di '+eu(-a.dopo)+' quanto resta '+(pr?'nel primo triennio':'nel rinnovo')+' ('+eu(a.prima)+').'+f;return}
-  o.innerHTML='<b>Ci sta.</b> Dopo questo ordine restano '+eu(a.dopo)+(pr?' per il primo triennio.':'. Vale '+a.peso.toLocaleString('it-IT',{maximumFractionDigits:1})+' mesi di spesa: fino a '+mese(x.extra.fine)+' il massimo scende da '+eu(a.alMesePrima)+' a '+eu(a.alMese)+' al mese.'+(x.extra.dichiarato==null?' Il già impegnato è stimato.':''))+f;
-}
-async function salvaAp(i,b){
-  var x=ST[i],t=$('cca'+i).value.trim(),v=/^0+([.,]0+)?$/.test(t)?0:importi(t);if(v==null||isNaN(v)){toast('Scrivi il totale, per esempio 120.000,00');return}
-  b.disabled=true;var r=await sb.from('impostazioni').upsert({chiave:'extra_approvati_L'+x.lotto.slice(-1),valore:JSON.stringify({imp:v,al:og()})});b.disabled=false;
-  if(r.error){toast('Non riesco a salvare: '+r.error.message);return}
-  AP[x.lotto]={imp:v,al:og()};toast('Salvato');box();
 }
 function testo(){
   return'CONTROLLO CONTI – '+it(og())+'\nImporti netti, IVA esclusa, oneri della sicurezza compresi\n'+ST.map(function(x){return'\n'+x.lotto+'\n'+x.voci.map(function(v){return(v.liv==='ok'?'[OK] ':v.conta?'[DA VEDERE] ':'[PREVISIONE] ')+v.t+(v.d?'. '+v.d:'')}).join('\n')}).join('\n');
@@ -221,13 +186,10 @@ function testo(){
 function box(){
   var sc=D.querySelector('#main .sc');if(!sc||typeof corrente==='undefined'||corrente!=='contabilita')return;
   var S=[],Q=[];try{S=ctSal;Q=ctQuadro}catch(e){}
-  if(!S.length)return;ST=calcola(S,Q,og(),AP);stT=Date.now();erT=0;if(!ST.length)return;
+  if(!S.length)return;ST=calcola(S,Q,og());stT=Date.now();erT=0;if(!ST.length)return;
   var b=$('ccBox');if(!b){b=D.createElement('div');b.id='ccBox';b.className='sc-box';var n=sc.querySelector('.sc-note');n?n.parentNode.insertBefore(b,n.nextSibling):sc.appendChild(b)}
   b.innerHTML=scH('Controllo conti')+'<p class="sc-note">SAL e quadro economico a confronto, ricalcolati a ogni apertura. L’importo atteso del canone è quanto resta nel quadro del rinnovo diviso per i bimestri non ancora registrati.</p><div class="cc">'+ST.map(scheda).join('')+'</div><div style="margin-top:14px"><button type="button" class="sc-b" id="ccCopia">Copia la verifica</button></div>';
-  ST.forEach(function(_,i){prova(i)});
 }
-D.addEventListener('input',function(e){var i=e.target&&e.target.dataset&&e.target.dataset.ccx;if(i!=null)prova(+i)});
-D.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('[data-cca]');if(b)salvaAp(+b.dataset.cca,b)});
 D.addEventListener('click',function(e){
   var t=e.target&&e.target.closest&&e.target.closest('[data-ccm],#ccCopia');if(!t)return;
   if(t.id==='ccCopia'){navigator.clipboard.writeText(testo()).then(function(){toast('Verifica copiata')},function(){toast('Copia non riuscita')});return}
