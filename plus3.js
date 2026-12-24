@@ -178,7 +178,7 @@ function scorriNumeri(){
     b.dataset.gx=1;const tx=b.textContent.trim();if(!/^\d{1,3}(\.\d{3})*$|^\d+$/.test(tx))return;
     const fin=parseInt(tx.replace(/\./g,''),10);if(!(fin>1))return;
     const t0=performance.now(),dur=Math.min(900,400+fin*4);
-    const step=now=>{const p=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-p,3);b.textContent=Math.round(fin*e).toLocaleString('it-IT');if(p<1)requestAnimationFrame(step);else b.textContent=tx};
+    const step=now=>{const p=Math.max(0,Math.min(1,(now-t0)/dur)),e=1-Math.pow(1-p,3);b.textContent=Math.round(fin*e).toLocaleString('it-IT');if(p<1)requestAnimationFrame(step);else b.textContent=tx};
     b.textContent='0';requestAnimationFrame(step);
   });
 }

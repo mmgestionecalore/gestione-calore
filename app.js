@@ -144,7 +144,9 @@ function calcContab(sal,quadro){
   }
   const periodi=Object.keys(per).sort((a,b)=>a.localeCompare(b,'it'));
   const conSal=periodi.filter(p=>Object.values(per[p]).some(l=>l.n>0));
-  return{per,quote,periodi,attivo:conSal.length?conSal[conSal.length-1]:(periodi[0]||'')};
+  /* dal 10/10 dell'anno di partenza il periodo attivo è il rinnovo, anche prima del suo primo SAL */
+  const ogR=iso(new Date()),rin=periodi.filter(p=>{const m=/^Rinnovo (\d{4})/.exec(p);return m&&ogR>=m[1]+'-10-10'}).pop();
+  return{per,quote,periodi,attivo:rin?rin:conSal.length?conSal[conSal.length-1]:(periodi[0]||'')};
 }
 const totV=L=>Object.values(L.voci).reduce((a,v)=>({base:a.base+v.base,tetto:a.tetto+v.tetto,fatto:a.fatto+v.fatto}),{base:0,tetto:0,fatto:0});
 const ordinaVoci=L=>VOCI.filter(v=>L.voci[v]).concat(Object.keys(L.voci).filter(v=>!VOCI.includes(v)));
@@ -2111,7 +2113,7 @@ function contabDisegna(){
   h+='<p class="sc-note">«Contabilizzato» è la somma dei SAL emessi; il residuo è il tetto meno il contabilizzato e non tiene conto degli ordini già emessi che non sono ancora andati a SAL. Quadro economico, tetti per voce e dettaglio di ogni contratto sono nella scheda del contratto.</p>';
   h+='<div class="sc-chs"><span class="sc-k" style="align-self:center">Scheda del contratto:</span>'+['LOTTO 1','LOTTO 2','TLR','LEGIONELLA'].filter(function(n){return ctSal.some(function(s){return s.lotto===n})||ctQuadro.some(function(q){return q.lotto===n})}).map(function(n){return '<button type="button" class="sc-ch" data-vai="'+n+'">'+esc(n.replace('LOTTO','Lotto'))+' →</button>'}).join('')+'</div>';
   if(C.periodi.length>1)h+='<div class="sc-chs"><span class="sc-k" style="align-self:center">Periodo:</span>'+C.periodi.map(function(p){return '<button type="button" class="sc-ch'+(p===ct.periodo?' on':'')+'" data-c="periodo" data-v="'+esc(p)+'">'+esc(p)+'</button>'}).join('')+'</div>';
-  h+=SC_PIPE+'<div class="sc-box sc-lg">'+scH('Contabilizzato per anno, lotti a confronto')+(nomi.length?tabAnni(P,nomi,C.quote,primo).replace(new RegExp('<h3 class="ch"[^>]*>.*?</h3>'),''):'<p class="sc-note">Nessun dato per questo periodo.</p>')+'</div>';
+  h+=SC_PIPE+'<div class="sc-box sc-lg">'+scH('Contabilizzato per anno, lotti a confronto')+(nomi.some(n=>P[n].n)?tabAnni(P,nomi,C.quote,primo).replace(new RegExp('<h3 class="ch"[^>]*>.*?</h3>'),''):'<p class="sc-note">Nessun SAL ancora registrato in questo periodo.</p>')+'</div>';
   h+=SC_PIPE+'<div class="sc-box sc-lg">'+listaSal()+'</div></div>';
   $('#main').innerHTML=h;
   document.querySelectorAll('.chip[data-c],.sc-ch[data-c]').forEach(b=>b.onclick=()=>{const g=b.dataset.c,v=b.dataset.v;if(g==='ann')ct.ann=!ct.ann;else if(g==='periodo')ct.periodo=v;else ct[g]=ct[g]===v?'':v;contabDisegna()});

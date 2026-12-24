@@ -62,8 +62,8 @@ function lottoStato(l,S,Q,contr,oggi){
     o.extra=prev(te,fe2,rit,da,fine,ini2);o.extra.origine=vero?'rinnovo':'primo triennio';
     var e=o.extra;
     if(e.esaurito)add('ko','ex','Extra-canone del rinnovo esaurito','Tetto '+eu(te)+', emessi '+eu(fe2)+'.');
-    else if(e.anticipo>=1)add('wa','ex','Extra-canone: al ritmo del '+e.origine+' finisce verso '+mese(e.finisce)+', '+e.anticipo+(e.anticipo===1?' mese':' mesi')+' prima della scadenza','Ritmo '+eu(e.ritmo)+' al mese. Per arrivare al '+it(e.fine)+' bisogna stare entro '+eu(e.sostenibile)+' al mese.');
-    else add('ok','ex','Extra-canone: il tetto regge fino al '+it(e.fine),'Ritmo '+eu(e.ritmo)+' al mese, sostenibile fino a '+eu(e.sostenibile)+'.');
+    else if(e.anticipo>=1)add('wa','ex','Extra-canone: al ritmo del '+e.origine+' finisce verso '+mese(e.finisce)+', '+e.anticipo+(e.anticipo===1?' mese':' mesi')+' prima della scadenza','Ritmo '+eu(e.ritmo)+' al mese. Per arrivare a '+mese(e.fine)+' bisogna stare entro '+eu(e.sostenibile)+' al mese.');
+    else add('ok','ex','Extra-canone: il tetto regge fino a '+mese(e.fine),'Ritmo '+eu(e.ritmo)+' al mese, sostenibile fino a '+eu(e.sostenibile)+'.');
   }
   o.allarmi=v.filter(function(x){return x.liv!=='ok'}).length;
   return o;
@@ -103,6 +103,7 @@ API.allarmi=function(){if(!ST){leggi().catch(function(){});return null}return ST
 
 var css=D.createElement('style');css.textContent=[
 '.cc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;margin-top:6px}',
+'#ccBox{scroll-margin-top:72px}',
 '.cc-l{background:#1f130c;border:1px solid #4a2c18;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}',
 '.cc-t{display:flex;justify-content:space-between;align-items:center;gap:10px;font:700 24px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase;color:#fdebd3}',
 '.cc-t span{font:600 13px Barlow,sans-serif;text-transform:none;padding:4px 11px;border-radius:12px;background:#4a3a12;color:#ffd985}.cc-t span.ok{background:#1f3a22;color:#a9e4ad}',
@@ -136,7 +137,7 @@ function simula(i){
   var x=ST&&ST[i],r=$('ccr'+i);if(!x||!r)return;var e=x.extra,q=+r.value,p=prev(e.tetto,e.emesso,q,dt(e.da),dt(e.fine),dt(e.da)),o=$('cco'+i);
   $('ccv'+i).textContent=eu(q).replace(',00','')+' al mese';
   o.className=p.anticipo?'':'ok';
-  o.innerHTML=p.anticipo?'Il tetto di '+eu(e.tetto)+' finisce a <b>'+mese(p.finisce)+'</b>, '+p.anticipo+(p.anticipo===1?' mese':' mesi')+' prima della scadenza.':'<b>Il tetto regge</b> fino al '+it(e.fine)+', con circa '+eu(Math.max(0,r2(e.residuo-q*((dt(e.fine)-dt(e.da))/864e5/30.4375)))).replace(/,\d\d €/,' €')+' di margine.';
+  o.innerHTML=p.anticipo?'Il tetto di '+eu(e.tetto)+' finisce a <b>'+mese(p.finisce)+'</b>, '+p.anticipo+(p.anticipo===1?' mese':' mesi')+' prima della scadenza.':'<b>Il tetto regge</b> fino a '+mese(e.fine)+', con circa '+eu(Math.max(0,r2(e.residuo-q*((dt(e.fine)-dt(e.da))/864e5/30.4375)))).replace(/,\d\d €/,' €')+' di margine.';
 }
 function testo(){
   return'CONTROLLO CONTI – '+it(og())+'\nImporti netti, IVA esclusa, oneri della sicurezza compresi\n'+ST.map(function(x){return'\n'+x.lotto+'\n'+x.voci.map(function(v){return(v.liv==='ok'?'[OK] ':'[DA VEDERE] ')+v.t+(v.d?'. '+v.d:'')}).join('\n')}).join('\n');
@@ -154,7 +155,7 @@ D.addEventListener('click',function(e){
   var t=e.target&&e.target.closest&&e.target.closest('[data-ccm],#ccCopia');if(!t)return;
   if(t.id==='ccCopia'){navigator.clipboard.writeText(testo()).then(function(){toast('Verifica copiata')},function(){toast('Copia non riuscita')});return}
   var p=t.dataset.ccm.split('|'),x=ST[+p[0]];
-  modulo({periodo:x.periodoRinnovo,lotto:x.lotto,tipo:'Canone',stato:'Emesso',periodo_dal:p[1],periodo_al:p[2],netto:x.atteso,anno:+p[2].slice(0,4)},'sal',contabVista);
+  modulo({periodo:x.periodoRinnovo,lotto:x.lotto,tipo:'Canone',stato:'Emesso',periodo_dal:p[1],periodo_al:p[2],anno:+p[2].slice(0,4)},'sal',contabVista);
 });
 /* nel modulo SAL: importo atteso accanto a quello scritto */
 function aiuto(){
@@ -165,7 +166,7 @@ function aiuto(){
     if(!ri||!x.atteso||v.tipo.value!=='Canone'){h.hidden=true;return}
     h.hidden=false;var d=nt.value===''?null:r2(+nt.value-x.atteso);
     h.classList.toggle('ko',d!=null&&Math.abs(d)>1);
-    h.textContent=d==null?'Canone atteso per un bimestre: '+eu(x.atteso)+'.':Math.abs(d)<=1?'Corrisponde al canone atteso per un bimestre ('+eu(x.atteso)+'). Controllalo sul SAL prima di salvare.':'Attenzione: '+eu(Math.abs(d))+(d<0?' in meno':' in più')+' del canone atteso ('+eu(x.atteso)+').';
+    h.textContent=d==null?'Canone atteso per un bimestre: '+eu(x.atteso)+'. Scrivi il netto che leggi sul SAL: lo confronto io.':Math.abs(d)<=1?'Corrisponde al canone atteso per un bimestre ('+eu(x.atteso)+').':'Attenzione: '+eu(Math.abs(d))+(d<0?' in meno':' in più')+' del canone atteso ('+eu(x.atteso)+').';
   }
   f.addEventListener('input',agg);f.addEventListener('change',agg);agg();
 }

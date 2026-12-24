@@ -1,5 +1,5 @@
 /* plus21.js — «Oggi» più corto
-   1) striscia «Adesso» in cima: 5 numeri tappabili (scaduti, oggi, da fare, letture da verificare, Legionella)
+   1) striscia «Adesso» in cima: 6 numeri tappabili (scaduti, oggi, da fare, letture da verificare, Legionella, conti)
    2) riquadri ripiegabili che ricordano come li lasci (per dispositivo)
    Usa solo dati già presenti nell'app. */
 (function(){
@@ -25,8 +25,8 @@ var css=[
 '#home .ad-strip .ad-hd{margin:0 0 .5rem}',
 '#home .ad-strip .ad-up{margin-left:auto;font:500 12px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-transform:none;letter-spacing:0;white-space:nowrap}',
 '.ad-tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.6rem}',
-'.ad-tiles>.ad-t{grid-column:span 2}.ad-tiles>.ad-t:nth-child(n+4){grid-column:span 3}',
-'@media (min-width:760px){.ad-tiles{grid-template-columns:repeat(5,minmax(0,1fr))}.ad-tiles>.ad-t,.ad-tiles>.ad-t:nth-child(n+4){grid-column:auto}}',
+'.ad-tiles>.ad-t{grid-column:span 2}',
+'@media (min-width:760px){.ad-tiles{grid-template-columns:repeat(6,minmax(0,1fr))}.ad-tiles>.ad-t{grid-column:auto}}',
 '#home .ad-strip .kpi.ad-t{position:relative;min-width:0;min-height:88px;padding:.55rem .7rem .6rem;gap:.1rem;justify-content:flex-start;animation:none;overflow-wrap:anywhere}',
 'main.dk #home .ad-strip .kpi.ad-t{padding:9px 11px}',
 '#home .ad-strip .kpi.ad-t b{font-size:32px;line-height:1.05}',
@@ -51,7 +51,7 @@ var css=[
 var st=D.createElement('style');st.id='ad21css';st.textContent=css;D.head.appendChild(st);
 
 /* ---------- numeri della striscia ---------- */
-var TILES=[['scad','Scaduti'],['oggi','Oggi'],['fare','Da fare'],['lett','Letture'],['leg','Legionella']];
+var TILES=[['scad','Scaduti'],['oggi','Oggi'],['fare','Da fare'],['lett','Letture'],['leg','Legionella'],['conti','Conti']];
 var base=null,baseT=0,baseP=null,errore=false;
 
 function calcola(sc,at){
@@ -103,6 +103,11 @@ function stato(id){
     if(L===null)return{n:'–',t:'',s:'non disponibile'};
     if(L===undefined)return{n:'…',t:'',s:'in calcolo'};
     return{n:L,t:L?'wa':'ok',s:L?'da verificare':'tutto a posto',x:L+(L===1?' lettura':' letture')+' con possibili errori o con una nota (ultimi 45 giorni)'};
+  }
+  if(id==='conti'){
+    var G=W.GCConti,k=G&&G.allarmi?G.allarmi():null;
+    if(k==null)return{n:'…',t:'',s:'in calcolo'};
+    return{n:k,t:k?'wa':'ok',s:k?'da vedere':'tutto torna',x:'Controllo conti dei Lotti 1 e 2: SAL e quadro economico a confronto'};
   }
   if(!b)return{n:'–',t:'',s:errore?'non disponibile':'in calcolo…'};
   if(id==='scad'){
@@ -237,6 +242,7 @@ function vai(id){
     }
     if(id==='fare'){if(typeof apri==='function')apri('attivita');return}
     if(id==='lett'){if(!mostra($('p8l'))&&typeof apri==='function')apri('letture');return}
+    if(id==='conti'){if(typeof apri==='function')Promise.resolve(apri('contabilita')).then(function(){mostra($('ccBox'))});return}
     if(id==='leg'){
       try{hubSel='leg'}catch(e){}
       try{localStorage.setItem('hub','leg')}catch(e){}
@@ -273,7 +279,7 @@ function passo(){
   try{
     var nuova=posiziona(h);
     disegnaStrip();
-    if(nuova)carica(false).then(disegnaStrip);
+    if(nuova){carica(false).then(disegnaStrip);if(W.GCConti)W.GCConti.stato().then(disegnaStrip,function(){})}
     carte(h);bottoneTutti();
   }catch(e){}
   busy=false;
